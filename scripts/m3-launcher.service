@@ -1,0 +1,24 @@
+# User service for the launcher: starts with the Plasma session, restarts on a
+# crash, and never touches plasmashell. Install (stop any copy started by hand first):
+#   cp scripts/m3-launcher.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now m3-launcher
+# Remove:
+#   systemctl --user disable --now m3-launcher && rm ~/.config/systemd/user/m3-launcher.service
+[Unit]
+Description=Material 3 Expressive launcher (Quickshell)
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+# Five crashes in a minute: stop retrying instead of looping.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=%h/Downloads/m3-launcher/scripts/run.sh
+Restart=on-failure
+RestartSec=2
+# Quickshell's own log already has timestamps.
+SyslogIdentifier=m3-launcher
+
+[Install]
+WantedBy=graphical-session.target

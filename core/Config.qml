@@ -1,0 +1,77 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Launcher settings, stored as JSON in ~/.config/m3-launcher/config.json.
+// The colours follow the M3 widgets when they are installed: their `theme`
+// section (~/.config/m3-widgets/config.json) is read first, then this file,
+// so a `theme` here overrides it. Missing keys fall back to `defaults`.
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string path: Quickshell.env("M3_LAUNCHER_CONFIG") || (home + "/.config/m3-launcher/config.json")
+    readonly property string widgetsPath: home + "/.config/m3-widgets/config.json"
+
+    readonly property var defaults: ({
+        // accent: "auto" (Plasma's) | "wallpaper" | "album" (cover of the playing
+        // track, else Plasma's) | "#rrggbb"; mode: auto | dark | light.
+        // tintOpacity: how see-through the card is over the blur.
+        theme: { accent: "auto", mode: "auto", tintOpacity: 0.55, radius: 28 },
+        // background: "blur" (KWin blurs what is behind the card) | "solid".
+        launcher: { background: "blur" }
+    })
+
+    property var own: ({})
+    property var shared: ({})
+    readonly property var data: merge(merge(defaults, { theme: shared.theme }), own)
+    readonly property var theme: data.theme
+    readonly property var launcher: data.launcher
+
+    function merge(base, over) {
+        if (Array.isArray(base) || typeof base !== "object" || base === null)
+            return over === undefined ? base : over;
+        const out = {};
+        for (const k in base)
+            out[k] = merge(base[k], over ? over[k] : undefined);
+        return out;
+    }
+    function parse(text, name) {
+        try { return text ? JSON.parse(text) : {}; }
+        catch (e) { console.warn("m3-launcher:", name, "is not valid JSON, ignoring it:", e); return {}; }
+    }
+
+    // Change one section of this file, e.g. set("launcher", { background: "solid" }), and save.
+    function set(section, values) {
+        const next = JSON.parse(JSON.stringify(own));
+        next[section] = Object.assign({}, next[section], values);
+        own = next;
+        saveTimer.restart();
+    }
+
+    FileView {
+        id: file
+        path: root.path
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.own = root.parse(text(), "config.json")
+        onLoadFailed: root.own = {}
+        onFileChanged: reload()
+    }
+    FileView {
+        path: root.widgetsPath
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.shared = root.parse(text(), "the widgets' config.json")
+        onLoadFailed: root.shared = {}
+        onFileChanged: reload()
+    }
+    Timer {
+        id: saveTimer
+        interval: 400
+        onTriggered: file.setText(JSON.stringify(root.own, null, 2) + "\n")
+    }
+}
