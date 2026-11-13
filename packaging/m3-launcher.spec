@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -21,6 +21,9 @@ Requires:       plasma-milou
 Requires:       kf6-kwindowsystem
 Requires:       qt6-qt5compat
 Requires:       qt6-qtdeclarative
+# gdbus moves Alt+Space from KRunner (m3-launcher shortcut claim|restore).
+Requires:       /usr/bin/gdbus
+Requires(preun): /usr/sbin/runuser
 
 %global qmldir %{_libdir}/%{name}/qml
 
@@ -30,6 +33,10 @@ drawn by Quickshell in its own process over KRunner's own search engine
 (org.kde.milou), so every KRunner runner works: apps, files, System
 Settings pages, calculator, unit conversion, web shortcuts and windows.
 It never loads into plasmashell, and KRunner stays installed.
+
+The first time the launcher starts for a user, it takes Alt+Space from
+KRunner (which keeps Alt+F2 and Search). "m3-launcher shortcut restore"
+gives it back, and removing the package does that for logged-in users.
 
 %prep
 %autosetup
@@ -48,12 +55,30 @@ sed 's|@QMLDIR@|%{qmldir}|' packaging/m3-launcher > m3-launcher.wrapper
 install -Dm755 m3-launcher.wrapper %{buildroot}%{_bindir}/%{name}
 install -Dm644 packaging/m3-launcher.service %{buildroot}%{_userunitdir}/%{name}.service
 install -Dm644 packaging/m3-launcher.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
+# Listed for KGlobalAccel, so the desktop file's action can hold a global shortcut.
+install -d %{buildroot}%{_datadir}/kglobalaccel
+ln -s ../applications/%{name}.desktop %{buildroot}%{_datadir}/kglobalaccel/%{name}.desktop
 
 %post
 %systemd_user_post %{name}.service
 
 %preun
 %systemd_user_preun %{name}.service
+# On removal, give KRunner back Alt+Space for every logged-in user whose
+# launcher took it. Users who are not logged in keep the change until they
+# reassign it in System Settings.
+if [ $1 -eq 0 ]; then
+    for bus in /run/user/*/bus; do
+        [ -S "$bus" ] || continue
+        uid=$(stat -c %%u "$bus")
+        entry=$(getent passwd "$uid") || continue
+        user=${entry%%%%:*}
+        home=$(echo "$entry" | cut -d: -f6)
+        [ -e "$home/.local/state/%{name}/krunner-keys" ] || continue
+        runuser -u "$user" -- env HOME="$home" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+            %{_bindir}/%{name} shortcut restore || :
+    done
+fi
 
 %files
 %doc README.md
@@ -63,7 +88,12 @@ install -Dm644 packaging/m3-launcher.desktop %{buildroot}%{_datadir}/application
 %{_libdir}/%{name}/
 %{_userunitdir}/%{name}.service
 %{_datadir}/applications/%{name}.desktop
+%{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.2.0-1
+- Take Alt+Space from KRunner on first start; "m3-launcher shortcut
+  restore" gives it back, and removal restores it for logged-in users
+
 * Fri Nov 13 2026 FarPrince - 0.1.0-1
 - First packaged release

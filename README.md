@@ -49,7 +49,17 @@ sudo dnf install ./m3-launcher-*.x86_64.rpm
 systemctl --user enable --now m3-launcher
 ```
 
-The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it), and a `m3-launcher` command in `/usr/bin`. It doesn't change your shortcuts. To open the launcher with a key, go to **System Settings → Keyboard → Shortcuts → Add New → Application**, pick **M3 Launcher**, and give it a key. Or use **Command or Script** with `m3-launcher toggle`.
+The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it), and a `m3-launcher` command in `/usr/bin`.
+
+**Alt+Space opens it.** The first time the launcher starts, it takes Alt+Space from KRunner. KRunner keeps Alt+F2 and the Search key, so it's still there when you want it. This happens once: if you later give Alt+Space to something else in System Settings, the launcher leaves it alone.
+
+```bash
+m3-launcher shortcut status    # who has which keys
+m3-launcher shortcut restore   # give Alt+Space back to KRunner
+m3-launcher shortcut claim     # take it again
+```
+
+Removing the package gives Alt+Space back to KRunner for anyone who's logged in at the time. To pick a different key, change **M3 Launcher** under **System Settings → Keyboard → Shortcuts**.
 
 If you also installed it from source with the user service below, remove that copy's `~/.config/systemd/user/m3-launcher.service` first. A unit in your home folder hides the packaged one.
 

@@ -19,7 +19,7 @@ There are no unit tests. Check changes with `test/render.sh` and read the PNG. I
 ## Safety rules
 
 - Never restart or reload `plasmashell`, and never install anything that replaces Plasma's shell package or theme. Not crashing the desktop matters more than any feature.
-- Prefer headless checks. Ask before a live run, before `systemctl --user` changes, and before taking a global shortcut (Alt+Space belongs to KRunner).
+- Prefer headless checks. Ask before a live run, before `systemctl --user` changes, and before changing anyone's global shortcuts.
 - `sudo` needs a password, so the user installs system packages themselves.
 - Fix problems inside this project. Don't change global KWin or compositor settings as a fix.
 - Keep personal data out of committed screenshots: render with `M3_RENDER_RUNNER` set.
@@ -34,7 +34,8 @@ There are no unit tests. Check changes with `test/render.sh` and read the PNG. I
 - The accent only ever comes from Plasma (user decision, 2026-11-13). Don't add wallpaper, album-art or fixed-colour accents back. The widgets' `theme.accent` is deliberately ignored.
 
 - `packaging/` holds the RPM: the spec, the `/usr/bin/m3-launcher` wrapper (it runs `qs -p /usr/share/m3-launcher` and handles `toggle`/`open`/`close`), a user unit and a desktop entry. The blur module installs to `%{_libdir}/m3-launcher/qml`, never the system QML path. Bump `Version` and `%changelog` together, and `git archive` only packs committed files, so commit before building.
-- The package does not take Alt+Space from KRunner. Never run a shortcut claim on the live session.
+- The installed `m3-launcher` takes Alt+Space from KRunner on its first start (KGlobalAccel `setForeignShortcutKeys` through `gdbus`). It saves KRunner's old keys in `~/.local/state/m3-launcher/krunner-keys` and marks `claimed` so it never claims twice. `m3-launcher shortcut restore` undoes it, and `%preun` runs that restore for logged-in users on removal. The launcher's action is `m3-launcher.desktop` / `_launch`, listed via the symlink in `/usr/share/kglobalaccel/`. It has no default key on purpose, so both apps never hold Alt+Space at once.
+- Never run the claim or restore on the live session. Test them in a nested headless KWin on a private bus, which has its own KGlobalAccel: `dbus-run-session` + `kwin_wayland --virtual --socket <name>`, with throwaway `HOME`/`XDG_CONFIG_HOME`/`XDG_DATA_HOME` and `XDG_RUNTIME_DIR` set to a short private dir such as `/run/user/$UID/<name>` (the socket path must stay under 108 bytes).
 
 ## Conventions
 
