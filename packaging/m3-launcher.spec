@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.3.1
+Version:        0.3.2
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -97,6 +97,10 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.3.2-1
+- Dither the blurred card, so soft gradients behind it don't show bands
+- The History button opens KRunner's settings (the module was not found)
+
 * Fri Nov 13 2026 FarPrince - 0.3.1-1
 - Follow KRunner's history setting: auto-complete or suggest past searches,
   or keep none, from KRunner's own history for the current activity

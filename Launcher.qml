@@ -204,6 +204,18 @@ Item {
             Spatial { target: drop; property: "y"; to: 0 }
         }
 
+        // Dither over the blur, under everything else: KWin's 8-bit blur shows
+        // bands in soft gradients, most of all with little tint. Only with the
+        // blur and the GPU renderer (shaders don't run on the software one).
+        ShaderEffect {
+            anchors.fill: parent
+            visible: root.blurred && Theme.effects
+            readonly property size itemSize: Qt.size(width, height)
+            readonly property real radius: card.radius
+            readonly property real strength: 2.5 / 255
+            fragmentShader: Qt.resolvedUrl("assets/shaders/dither.frag.qsb")
+        }
+
         // Search pill.
         Rectangle {
             id: field

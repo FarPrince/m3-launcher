@@ -276,7 +276,7 @@ Flickable {
             note: (root.historyBehavior === "Disabled" ? "Off"
                  : root.historyBehavior === "CompletionSuggestion" ? "Suggests a past search as you type; → takes it"
                  : "Completes past searches as you type") + ". Shared with KRunner, and set in its settings."
-            PillButton { text: "Change"; onClicked: root.openSettings(["kcmshell6", "kcm_krunnersettings"]) }
+            PillButton { text: "Change"; onClicked: root.openSettings(["kcmshell6", "plasma/kcms/desktop/kcm_krunnersettings"]) }
         }
         Setting {
             title: "Most results"

@@ -173,6 +173,7 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 | `SettingsPage.qml` | The settings and the keyboard shortcut list, shown in the card |
 | `BlurBinding.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape |
 | `core/` | Settings, the colour scheme (`Theme.qml`), motion tokens and small shared components |
+| `assets/shaders/` | The dither drawn over the blur, so soft gradients behind the card don't band. `scripts/build-shaders.sh` recompiles it. |
 | `scripts/` | `run.sh` and the systemd unit |
 | `test/render.sh`, `render-test.qml` | Renders the launcher to a PNG with no display connection. The screenshots above were made this way. |
 
