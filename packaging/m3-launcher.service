@@ -1,0 +1,19 @@
+# Installed by the m3-launcher package. Enable it for your user with:
+#   systemctl --user enable --now m3-launcher
+[Unit]
+Description=Material 3 Expressive launcher (Quickshell)
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+# Five crashes in a minute: stop retrying instead of looping.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/m3-launcher
+Restart=on-failure
+RestartSec=2
+SyslogIdentifier=m3-launcher
+
+[Install]
+WantedBy=graphical-session.target

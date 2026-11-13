@@ -11,6 +11,7 @@ M3_RENDER_RUNNER=calculator test/render.sh out.png "2+2"                 # one r
 qmllint -I native/build/qml shell.qml Launcher.qml core/*.qml            # lint
 scripts/run.sh -d                                                        # live run (background)
 qs -p ~/Downloads/m3-launcher ipc call launcher toggle                   # open/close a live instance
+packaging/build-rpm.sh                                                   # RPM + SRPM from HEAD into dist/
 ```
 
 There are no unit tests. Check changes with `test/render.sh` and read the PNG. It runs offscreen with the software renderer (`QT_QUICK_BACKEND=software`), so `Theme.effects` is false and shader effects (EdgeFade) are off there.
@@ -31,6 +32,9 @@ There are no unit tests. Check changes with `test/render.sh` and read the PNG. I
 - `core/Config.qml` merges defaults, then the `theme` section of `~/.config/m3-widgets/config.json`, then `~/.config/m3-launcher/config.json` (or `$M3_LAUNCHER_CONFIG`). `merge()` only keeps keys present in `defaults`, so **a new setting must get a default there**. `Config.set(section, values)` writes back after 400 ms.
 - `core/Theme.qml` builds the M3 palette in OKLCH from Plasma's accent colour in `~/.config/kdeglobals`, and follows its light/dark scheme unless `theme.mode` overrides it. `palette()` runs on every frame of an accent blend, so it only computes roles that are used. Add a role there and as a property when you need one.
 - The accent only ever comes from Plasma (user decision, 2026-11-13). Don't add wallpaper, album-art or fixed-colour accents back. The widgets' `theme.accent` is deliberately ignored.
+
+- `packaging/` holds the RPM: the spec, the `/usr/bin/m3-launcher` wrapper (it runs `qs -p /usr/share/m3-launcher` and handles `toggle`/`open`/`close`), a user unit and a desktop entry. The blur module installs to `%{_libdir}/m3-launcher/qml`, never the system QML path. Bump `Version` and `%changelog` together, and `git archive` only packs committed files, so commit before building.
+- The package does not take Alt+Space from KRunner. Never run a shortcut claim on the live session.
 
 ## Conventions
 

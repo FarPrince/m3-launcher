@@ -40,7 +40,22 @@ Colours always come from your Plasma accent colour and follow Plasma's light or 
 - `plasma-workspace`, which provides KRunner's `org.kde.milou` QML module
 - For the blur: CMake, Ninja, Qt 6.8 development headers and KF6 WindowSystem (its `-devel` package is optional)
 
-## Install
+## Install from the RPM (Fedora)
+
+Download the `.x86_64.rpm` from the [latest release](https://github.com/FarPrince/m3-launcher/releases/latest). Quickshell isn't in Fedora's own repositories, so install it first (for example from a COPR). Then:
+
+```bash
+sudo dnf install ./m3-launcher-*.x86_64.rpm
+systemctl --user enable --now m3-launcher
+```
+
+The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it), and a `m3-launcher` command in `/usr/bin`. It doesn't change your shortcuts. To open the launcher with a key, go to **System Settings → Keyboard → Shortcuts → Add New → Application**, pick **M3 Launcher**, and give it a key. Or use **Command or Script** with `m3-launcher toggle`.
+
+If you also installed it from source with the user service below, remove that copy's `~/.config/systemd/user/m3-launcher.service` first. A unit in your home folder hides the packaged one.
+
+To build the RPM yourself, run `packaging/build-rpm.sh`. It builds from the last commit and leaves the binary and source RPMs in `dist/`.
+
+## Install from source
 
 1. **Get the code.** The service file expects `~/Downloads/m3-launcher`. If you put it somewhere else, edit `ExecStart` in `scripts/m3-launcher.service`.
 

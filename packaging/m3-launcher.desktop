@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=M3 Launcher
+GenericName=Application Launcher
+Comment=Search apps, files and settings with KRunner's engine
+Exec=m3-launcher toggle
+Icon=system-search
+Terminal=false
+Categories=Utility;
+Keywords=launcher;search;krunner;run;
+StartupNotify=false
