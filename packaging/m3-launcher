@@ -1,7 +1,7 @@
 #!/bin/bash
 # M3 launcher (installed copy).
 #   m3-launcher                     run it (the user service does this)
-#   m3-launcher toggle|open|close   control a running launcher
+#   m3-launcher toggle|open|close   control the launcher (starts it if needed)
 #   m3-launcher shortcut claim      move Alt+Space from KRunner to the launcher
 #   m3-launcher shortcut restore    give KRunner back the keys it had
 #   m3-launcher shortcut status     show who has which keys
@@ -71,7 +71,17 @@ restore() {
 
 case "${1:-}" in
     toggle|open|close)
-        exec qs -p "$share" ipc call launcher "$1" ;;
+        qs -p "$share" ipc call launcher "$1" 2>/dev/null && exit 0
+        [ "$1" = close ] && exit 0
+        # Not running (the service is stopped or was never started): start it
+        # and open the launcher as soon as it answers.
+        systemctl --user start m3-launcher.service
+        for _ in $(seq 1 40); do
+            sleep 0.25
+            qs -p "$share" ipc call launcher open 2>/dev/null && exit 0
+        done
+        echo "m3-launcher: the launcher did not start; see journalctl --user -u m3-launcher" >&2
+        exit 1 ;;
     shortcut)
         case "${2:-status}" in
             claim) claim ;;

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Run a command as each logged-in user, inside their Plasma (Wayland) session.
+# Used by the RPM scriptlets, which run as root outside any session.
+# Usage: each-session COMMAND [ARG...]
+# M3_LAUNCHER_BUSES overrides which session buses are visited (for tests).
+shopt -s nullglob
+for bus in ${M3_LAUNCHER_BUSES:-/run/user/*/bus}; do
+    [ -S "$bus" ] || continue
+    uid=$(stat -c %u "$bus")
+    entry=$(getent passwd "$uid") || continue
+    user=${entry%%:*}
+    home=$(cut -d: -f6 <<<"$entry")
+    run() {
+        local env=(env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus")
+        if [ "$uid" = "$(id -u)" ]; then "${env[@]}" "$@"; else runuser -u "$user" -- "${env[@]}" "$@"; fi
+    }
+    # Only graphical sessions: a user who is logged in over SSH has no launcher.
+    run systemctl --user show-environment 2>/dev/null | grep -q '^WAYLAND_DISPLAY=' || continue
+    run "$@" || echo "m3-launcher: '$*' failed for $user" >&2
+done
+exit 0

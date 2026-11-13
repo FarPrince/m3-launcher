@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -54,6 +54,9 @@ cp -a build/qml/M3Blur %{buildroot}%{qmldir}/
 sed 's|@QMLDIR@|%{qmldir}|' packaging/m3-launcher > m3-launcher.wrapper
 install -Dm755 m3-launcher.wrapper %{buildroot}%{_bindir}/%{name}
 install -Dm644 packaging/m3-launcher.service %{buildroot}%{_userunitdir}/%{name}.service
+# Enabled for every user, so it starts with each Plasma session.
+install -Dm644 packaging/80-m3-launcher.preset %{buildroot}%{_userpresetdir}/80-%{name}.preset
+install -Dm755 packaging/each-session %{buildroot}%{_libexecdir}/%{name}/each-session
 install -Dm644 packaging/m3-launcher.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
 # Listed for KGlobalAccel, so the desktop file's action can hold a global shortcut.
 install -d %{buildroot}%{_datadir}/kglobalaccel
@@ -61,23 +64,24 @@ ln -s ../applications/%{name}.desktop %{buildroot}%{_datadir}/kglobalaccel/%{nam
 
 %post
 %systemd_user_post %{name}.service
+# The macro above applies the preset on first install only; 0.2.0 shipped
+# without one, so upgrades apply it too.
+if [ $1 -gt 1 ]; then
+    systemctl --global preset %{name}.service >/dev/null 2>&1 || :
+fi
+# Start (or, on upgrade, restart) it in sessions that are already open, so
+# Alt+Space works without logging out. Its first start takes Alt+Space.
+%{_libexecdir}/%{name}/each-session sh -c \
+    'systemctl --user daemon-reload && systemctl --user restart %{name}.service' || :
 
 %preun
 %systemd_user_preun %{name}.service
-# On removal, give KRunner back Alt+Space for every logged-in user whose
-# launcher took it. Users who are not logged in keep the change until they
-# reassign it in System Settings.
+# On removal, give KRunner back Alt+Space and stop the launcher in every
+# open session. Users who are not logged in keep Alt+Space on the launcher's
+# (now empty) entry until they reassign it in System Settings.
 if [ $1 -eq 0 ]; then
-    for bus in /run/user/*/bus; do
-        [ -S "$bus" ] || continue
-        uid=$(stat -c %%u "$bus")
-        entry=$(getent passwd "$uid") || continue
-        user=${entry%%%%:*}
-        home=$(echo "$entry" | cut -d: -f6)
-        [ -e "$home/.local/state/%{name}/krunner-keys" ] || continue
-        runuser -u "$user" -- env HOME="$home" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
-            %{_bindir}/%{name} shortcut restore || :
-    done
+    %{_libexecdir}/%{name}/each-session %{_bindir}/%{name} shortcut restore || :
+    %{_libexecdir}/%{name}/each-session systemctl --user stop %{name}.service || :
 fi
 
 %files
@@ -87,10 +91,17 @@ fi
 %{_datadir}/%{name}/
 %{_libdir}/%{name}/
 %{_userunitdir}/%{name}.service
+%{_userpresetdir}/80-%{name}.preset
+%{_libexecdir}/%{name}/
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.2.1-1
+- Enable the user service for everyone and start it in open sessions on
+  install, so Alt+Space is taken without a manual step or a re-login
+- "m3-launcher toggle" starts the launcher when it isn't running
+
 * Fri Nov 13 2026 FarPrince - 0.2.0-1
 - Take Alt+Space from KRunner on first start; "m3-launcher shortcut
   restore" gives it back, and removal restores it for logged-in users
