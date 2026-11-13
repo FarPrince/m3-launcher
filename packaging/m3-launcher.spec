@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.2.4
+Version:        0.2.5
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -97,6 +97,10 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.2.5-1
+- The selected result's action buttons ride on the highlight and glide
+  between rows with it; new buttons pop in
+
 * Fri Nov 13 2026 FarPrince - 0.2.4-1
 - Holding a move key keeps moving after Plasma's repeat delay, even with
   key repeat turned off in Plasma

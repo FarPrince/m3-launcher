@@ -359,41 +359,12 @@ Item {
                         opacity: 0.85
                     }
                 }
-                // The result's own actions (open folder, run in terminal, …), on the selected row.
-                Row {
+                // Room for the action buttons, which are drawn on the highlight
+                // (actionBar below) so they glide with it.
+                Item {
                     id: acts
-                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    spacing: 2
-                    visible: row.current
-                    Repeater {
-                        model: row.current ? (row.actions || []) : []
-                        Item {
-                            id: act
-                            required property var modelData
-                            required property int index
-                            width: 40; height: 40
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 20
-                                color: actArea.containsMouse ? Qt.rgba(Theme.fgSecondaryContainer.r, Theme.fgSecondaryContainer.g, Theme.fgSecondaryContainer.b, 0.12) : "transparent"
-                            }
-                            Image {
-                                anchors.centerIn: parent
-                                readonly property string url: act.modelData.iconSource ? Quickshell.iconPath(act.modelData.iconSource, true) : ""
-                                visible: url !== ""
-                                source: url
-                                sourceSize: Qt.size(20, 20)
-                                width: 20; height: 20
-                            }
-                            MouseArea {
-                                id: actArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { results.currentIndex = row.index; root.runCurrent(act.index); }
-                            }
-                        }
-                    }
+                    anchors { right: parent.right; rightMargin: 8 }
+                    width: row.current ? (row.actions || []).length * 42 : 0
                 }
             }
 
@@ -402,6 +373,71 @@ Item {
             }
             displaced: Transition {
                 Spatial { properties: "y"; duration: Motion.spatialFastMs; easing.bezierCurve: Motion.spatialFast }
+            }
+        }
+
+        // The selected result's own actions (copy, open folder, run in terminal,
+        // …). They sit on the highlight pill and follow its animated position,
+        // so they glide between rows with it instead of jumping. Placed in the
+        // list's content so they scroll, clip and fade with the rows, above them
+        // so they get the clicks.
+        Item {
+            id: actionBar
+            parent: results.contentItem
+            z: 3
+            readonly property Item pill: results.highlightItem
+            readonly property var acts: results.currentItem && results.currentItem.actions ? results.currentItem.actions : []
+            visible: results.visible && pill !== null && acts.length > 0
+            x: results.width - width - 8
+            y: pill ? Math.round(pill.y + (pill.height - height) / 2) : 0
+            width: bar.implicitWidth
+            height: 40
+
+            Row {
+                id: bar
+                spacing: 2
+                // A count, not the list itself: rows with the same number of
+                // actions keep their buttons, which only change icon.
+                Repeater {
+                    model: actionBar.acts.length
+                    Item {
+                        id: act
+                        required property int index
+                        readonly property var action: actionBar.acts[index] || ({})
+                        width: 40; height: 40
+                        // New buttons pop in as the highlight arrives.
+                        opacity: 0
+                        scale: 0.6
+                        Component.onCompleted: { popIn.start(); }
+                        ParallelAnimation {
+                            id: popIn
+                            NumberAnimation { target: act; property: "opacity"; to: 1; duration: Motion.effectsDefaultMs }
+                            Spatial { target: act; property: "scale"; to: 1; duration: Motion.spatialFastMs; easing.bezierCurve: Motion.spatialFast }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: actArea.pressed ? 12 : 20
+                            color: actArea.containsMouse ? Qt.rgba(Theme.fgSecondaryContainer.r, Theme.fgSecondaryContainer.g, Theme.fgSecondaryContainer.b, 0.12) : "transparent"
+                            Behavior on radius { Spatial { duration: Motion.spatialFastMs; easing.bezierCurve: Motion.spatialFast } }
+                            Behavior on color { Fade {} }
+                        }
+                        Image {
+                            anchors.centerIn: parent
+                            readonly property string url: act.action.iconSource ? Quickshell.iconPath(act.action.iconSource, true) : ""
+                            visible: url !== ""
+                            source: url
+                            sourceSize: Qt.size(20, 20)
+                            width: 20; height: 20
+                        }
+                        MouseArea {
+                            id: actArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.runCurrent(act.index)
+                        }
+                    }
+                }
             }
         }
     }
