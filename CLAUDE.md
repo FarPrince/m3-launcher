@@ -8,7 +8,8 @@ Material 3 Expressive launcher for KDE Plasma 6 (Wayland). Quickshell (`qs`) dra
 cmake -S native -B native/build -G Ninja && cmake --build native/build   # build the M3Blur QML module
 test/render.sh out.png "query" [config.json]                             # headless render to PNG
 M3_RENDER_RUNNER=calculator test/render.sh out.png "2+2"                 # one runner only (no personal files)
-qmllint -I native/build/qml shell.qml Launcher.qml core/*.qml            # lint
+M3_RENDER_SETTINGS=1 test/render.sh out.png ""                          # the settings page
+qmllint -I native/build/qml shell.qml Launcher.qml SettingsPage.qml core/*.qml           # lint
 scripts/run.sh -d                                                        # live run (background)
 qs -p ~/Downloads/m3-launcher ipc call launcher toggle                   # open/close a live instance
 packaging/build-rpm.sh                                                   # RPM + SRPM from HEAD into dist/
@@ -28,6 +29,7 @@ There are no unit tests. Check changes with `test/render.sh` and read the PNG. I
 
 - `shell.qml` holds the open state, IPC (`launcher` target: `toggle`/`open`/`close`), and a `LazyLoader` window that exists only while open. The `ResultsModel` is created on first use and then kept, with its query cleared on close. Destroying it while runners are busy can crash, so don't make it per-open.
 - `Launcher.qml` is the card. Its `wantedHeight` drives the window's height, so the layer-shell surface is only as big as the card and nothing around it is covered or blurred.
+- `SettingsPage.qml` is loaded into the card (in place of the results) by the ⋮ button in the empty search field. Typing or Escape closes it; the move keys scroll it. Its controls write through `Config.set`. It lists every shortcut: the global one is read from KGlobalAccel with `gdbus` and decoded from Qt key codes; the in-launcher keys are written out by hand, so **when you change a key in `Launcher.qml`, change its row there and in the README's keys table too**. `core/Segmented.qml`, `core/Slider.qml` and `core/Switch.qml` are its M3 Expressive controls. Sliders that move or resize the card (width, distance from the top) use `live: false`, so they apply on release instead of shifting under the pointer. Buttons that open System Settings also close the launcher, which would otherwise cover it. `shell.qml` keeps the last query for `keepSearch`, because the card is rebuilt on every open. New top-level QML files must also be added to the spec's `cp -a` line.
 - `BlurBinding.qml` is loaded through a `Loader` so the launcher still starts (solid) when `native/` isn't built. `native/blurbehind.cpp` turns `{x, y, width, height, radius}` rects into a `QRegion` for `KWindowEffects::enableBlurBehind`. `scripts/run.sh` adds `native/build/qml` to `QML_IMPORT_PATH`.
 - `core/Config.qml` merges defaults, then the `theme` section of `~/.config/m3-widgets/config.json`, then `~/.config/m3-launcher/config.json` (or `$M3_LAUNCHER_CONFIG`). `merge()` only keeps keys present in `defaults`, so **a new setting must get a default there**. `Config.set(section, values)` writes back after 400 ms.
 - `core/Theme.qml` builds the M3 palette in OKLCH from Plasma's accent colour in `~/.config/kdeglobals`, and follows its light/dark scheme unless `theme.mode` overrides it. `palette()` runs on every frame of an accent blend, so it only computes roles that are used. Add a role there and as a property when you need one.

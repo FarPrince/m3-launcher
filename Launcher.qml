@@ -12,7 +12,8 @@ import "core"
 // Keys: type to search; Up/Down or Tab/Shift+Tab move (held, they repeat);
 // Return runs;
 // Shift+Return runs the result's first action; Ctrl+1..9 its actions 1 to 9;
-// Escape clears the query, then closes.
+// Escape clears the query, then closes. The ⋮ button in the empty field
+// opens the settings (SettingsPage.qml) in place of the results.
 Item {
     id: root
 
@@ -20,13 +21,26 @@ Item {
     property alias query: search.text
     // Background (Config.launcher.background): "blur" has KWin blur what is
     // behind the window (shell.qml sends the region) under a tint; "solid" is
-    // the Material surface. The button in the search field switches it.
+    // the Material surface.
     readonly property bool blurred: Config.launcher.background === "blur"
+    // The settings page shows in place of the results. Typing closes it.
+    property bool settingsOpen: false
     readonly property real radius: card.radius
+    // The results list's height cap: the setting, unless the screen is shorter.
+    property real maxListHeight: 100000
+    readonly property real listHeight: Math.min(Config.launcher.listHeight, maxListHeight)
     signal closeRequested()
 
+    // Reopen with the last query, selected, so typing replaces it.
+    function restore(text) {
+        if (!text) return;
+        search.text = text;
+        search.selectAll();
+    }
+
     // Height the window should have: search field plus the results shown.
-    readonly property real wantedHeight: 72 + (results.visible ? Math.min(results.contentHeight, 470) + 12 : hint.visible ? hint.height + 8 : 0) + 8
+    readonly property real wantedHeight: 72 + (settings.item ? settings.height + 8
+        : results.visible ? Math.min(results.contentHeight, listHeight) + 12 : hint.visible ? hint.height + 8 : 0) + 8
 
     // Close once the keyboard goes elsewhere (another window clicked).
     property bool wasActive: false
@@ -35,14 +49,15 @@ Item {
         if (windowActive) wasActive = true;
         else {
             held.stop();
-            if (wasActive) closeRequested();
+            if (wasActive && Config.launcher.closeOnClickAway) closeRequested();
         }
     }
 
     // Move the selection by delta rows, staying on a result. Never -1: a
     // ListView keeps an index cleared by hand even after results arrive.
     function move(delta) {
-        if (results.count > 0)
+        if (settings.item) settings.item.scrollBy(delta * 40);
+        else if (results.count > 0)
             results.currentIndex = Math.max(0, Math.min(results.count - 1, results.currentIndex + delta));
     }
     // Holding a move key moves one row, then repeats after Plasma's repeat
@@ -171,12 +186,18 @@ Item {
                 clip: true
                 focus: true
                 selectByMouse: true
-                onTextChanged: { root.model.queryString = text; results.currentIndex = 0; }
+                onTextChanged: {
+                    root.model.queryString = text;
+                    results.currentIndex = 0;
+                    if (text !== "") root.settingsOpen = false;
+                }
 
                 Keys.onPressed: event => {
                     const shift = event.modifiers & Qt.ShiftModifier, ctrl = event.modifiers & Qt.ControlModifier;
                     if (event.key === Qt.Key_Escape) {
-                        if (text !== "") text = ""; else root.closeRequested();
+                        if (text !== "") text = "";
+                        else if (root.settingsOpen) root.settingsOpen = false;
+                        else root.closeRequested();
                     } else if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !shift) || (ctrl && event.key === Qt.Key_N)) {
                         root.press(event, 1);
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
@@ -216,17 +237,32 @@ Item {
                 Behavior on scale { Spatial { duration: Motion.spatialFastMs; easing.bezierCurve: Motion.spatialFast } }
                 onClicked: { search.text = ""; search.forceActiveFocus(); }
             }
-            // Before typing, the same spot switches the background.
+            // Before typing, the same spot opens the settings.
             IconButton {
                 anchors.centerIn: clear
-                icon: root.blurred ? "blur_on" : "blur_off"
-                tonal: root.blurred
+                icon: "more_vert"
+                tonal: root.settingsOpen
                 opacity: search.text === "" ? 1 : 0
                 scale: search.text === "" ? 1 : 0.6
                 enabled: search.text === ""
                 Behavior on opacity { NumberAnimation { duration: Motion.effectsFastMs } }
                 Behavior on scale { Spatial { duration: Motion.spatialFastMs; easing.bezierCurve: Motion.spatialFast } }
-                onClicked: { Config.set("launcher", { background: root.blurred ? "solid" : "blur" }); search.forceActiveFocus(); }
+                onClicked: { root.settingsOpen = !root.settingsOpen; search.forceActiveFocus(); }
+            }
+        }
+
+        Loader {
+            id: settings
+            active: root.settingsOpen
+            anchors { top: field.bottom; topMargin: 8; left: parent.left; right: parent.right; margins: 8 }
+            height: item ? Math.min(item.contentHeight, 470, root.maxListHeight) : 0
+            sourceComponent: SettingsPage {
+                onCloseRequested: root.closeRequested()
+                repeatDelay: root.repeatDelay
+                repeatRate: root.repeatRate
+                opacity: 0
+                Component.onCompleted: fadeIn.start()
+                NumberAnimation on opacity { id: fadeIn; running: false; to: 1; duration: Motion.effectsDefaultMs }
             }
         }
 
@@ -244,7 +280,7 @@ Item {
             id: results
             visible: count > 0 && search.text !== ""
             anchors { top: field.bottom; topMargin: 8; left: parent.left; right: parent.right; margins: 8 }
-            height: Math.min(contentHeight, 470)
+            height: Math.min(contentHeight, root.listHeight)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: root.model
@@ -364,7 +400,7 @@ Item {
                 Item {
                     id: acts
                     anchors { right: parent.right; rightMargin: 8 }
-                    width: row.current ? (row.actions || []).length * 42 : 0
+                    width: row.current && Config.launcher.actionButtons ? (row.actions || []).length * 42 : 0
                 }
             }
 
@@ -387,7 +423,7 @@ Item {
             z: 3
             readonly property Item pill: results.highlightItem
             readonly property var acts: results.currentItem && results.currentItem.actions ? results.currentItem.actions : []
-            visible: results.visible && pill !== null && acts.length > 0
+            visible: Config.launcher.actionButtons && results.visible && pill !== null && acts.length > 0
             x: results.width - width - 8
             y: pill ? Math.round(pill.y + (pill.height - height) / 2) : 0
             width: bar.implicitWidth

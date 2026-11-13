@@ -23,6 +23,9 @@ ShellRoot {
     // uses: destroying it while runners are busy can crash.
     property bool open: false
     property bool used: false
+    // The last query, for Config.launcher.keepSearch (the card is rebuilt on
+    // every open, so it is kept here).
+    property string lastQuery: ""
     onOpenChanged: {
         if (open) used = true;
         else if (runners.item) runners.item.queryString = "";
@@ -30,7 +33,7 @@ ShellRoot {
     LazyLoader {
         id: runners
         active: shell.used
-        Milou.ResultsModel { limit: 30 }
+        Milou.ResultsModel { limit: Config.launcher.limit }
     }
 
     LazyLoader {
@@ -41,8 +44,8 @@ ShellRoot {
             screen: shell.screen
             // Top only: centred across, a little below the top edge.
             anchors.top: true
-            margins.top: Math.round(shell.screen.height * 0.14)
-            implicitWidth: Math.min(680, shell.screen.width - 32)
+            margins.top: Math.round(shell.screen.height * Config.launcher.top)
+            implicitWidth: Math.min(Config.launcher.width, shell.screen.width - 32)
             // Sized to the card, so nothing around it is blurred or covered.
             implicitHeight: Math.ceil(launcher.wantedHeight)
             color: "transparent"
@@ -58,7 +61,11 @@ ShellRoot {
                 id: launcher
                 anchors.fill: parent
                 model: runners.item
+                // Never taller than the screen below the card's top edge.
+                maxListHeight: Math.max(120, shell.screen.height * (1 - Config.launcher.top) - 120)
                 onCloseRequested: shell.open = false
+                onQueryChanged: shell.lastQuery = query
+                Component.onCompleted: if (Config.launcher.keepSearch) restore(shell.lastQuery)
             }
             // KWin's blur behind the card's rounded shape, while the blur
             // background is chosen. A Loader so the launcher still starts

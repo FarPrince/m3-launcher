@@ -21,7 +21,17 @@ Singleton {
         // background: "blur" (KWin blurs what is behind the card) | "solid".
         // radius: the card's corner radius in px (the search pill keeps its own).
         // screen: output name to open on, e.g. "DP-1"; "" is the first screen.
-        launcher: { background: "blur", radius: 36, screen: "" }
+        // width: the card's width in px; top: its distance from the top of
+        // the screen, as a fraction of the screen's height.
+        // listHeight: how tall the results grow before they scroll, in px;
+        // limit: how many results the runners may return.
+        // keepSearch: reopen with the last query, selected.
+        // closeOnClickAway: close when another window takes the keyboard.
+        // actionButtons: show the selected result's actions as buttons.
+        launcher: {
+            background: "blur", radius: 36, screen: "", width: 680, top: 0.14,
+            listHeight: 470, limit: 30, keepSearch: false, closeOnClickAway: true, actionButtons: true
+        }
     })
 
     property var own: ({})

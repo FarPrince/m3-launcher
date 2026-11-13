@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.2.5
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -48,7 +48,7 @@ cmake --build build
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}
-cp -a shell.qml Launcher.qml BlurBinding.qml core assets %{buildroot}%{_datadir}/%{name}/
+cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml core assets %{buildroot}%{_datadir}/%{name}/
 install -d %{buildroot}%{qmldir}
 cp -a build/qml/M3Blur %{buildroot}%{qmldir}/
 sed 's|@QMLDIR@|%{qmldir}|' packaging/m3-launcher > m3-launcher.wrapper
@@ -97,6 +97,15 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.3.0-1
+- A settings page in the card, opened with the ⋮ button that replaces the
+  blur toggle: background, light or dark, tint, corner radius and screen
+- The settings page lists every keyboard shortcut, with the global one read
+  from KDE and a button to change it in System Settings
+- New settings: card width, distance from the top, results list height, the
+  most results, keep the last search, close on click away, action buttons,
+  and a button to KRunner's search plugin settings
+
 * Fri Nov 13 2026 FarPrince - 0.2.5-1
 - The selected result's action buttons ride on the highlight and glide
   between rows with it; new buttons pop in

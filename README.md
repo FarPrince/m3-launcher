@@ -19,11 +19,19 @@ Answers from the calculator and unit converter are the result, so they're shown 
   <img src="docs/images/units.png" width="420" alt="Unit conversion of 100 km to miles">
 </p>
 
-Before you type, the card is just the search field. The button at its end switches between a **blurred** background (KWin blurs whatever is behind the card, under a tint of your accent colour) and a **solid** one.
+Before you type, the card is just the search field. The **⋮** button at its end opens the settings.
 
 <p align="center">
-  <img src="docs/images/empty.png" width="600" alt="The empty launcher with the blur toggle at the end of the search field">
+  <img src="docs/images/empty.png" width="600" alt="The empty launcher with the settings button at the end of the search field">
 </p>
+
+The settings open in the card, in place of the results. Changes apply as you make them. **Search plugins** opens KRunner's own plugin settings, where you choose what gets searched (the launcher uses the same choices as KRunner). Below the settings is a list of every keyboard shortcut, including the key that opens the launcher. The pencil next to that key opens System Settings, where you can change it. Start typing, or press Escape, to go back to searching.
+
+<p align="center">
+  <img src="docs/images/settings.png" width="600" alt="The settings page: background, light or dark, tint, corner radius, width, distance from the top and results list height">
+</p>
+
+The background can be **blurred** (KWin blurs whatever is behind the card, under a tint of your accent colour) or **solid**.
 
 Colours always come from your Plasma accent colour and follow Plasma's light or dark mode. Change the accent in System Settings and the launcher follows.
 
@@ -111,15 +119,17 @@ Start typing. Results fill in as each runner answers, grouped by where they came
 | Ctrl+1 … Ctrl+9 | Run the result's first to ninth extra action |
 | Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection. Hold to keep moving after a short delay. |
 | Page Up/Page Down | Move six rows at a time |
-| Escape | Clear the query. Press it again to close. |
+| Escape | Clear the query. Press it again to close (or, on the settings page, to go back). |
 
 Held keys repeat with your Plasma keyboard repeat delay and rate (600 ms, then 25 rows a second, unless you've changed them). This works even if key repeat is turned off in System Settings.
 
-The selected row also shows its extra actions as buttons. The launcher closes when you click into another window, press Escape on an empty field, or press the shortcut again.
+On the settings page, the move keys scroll it. The settings page lists all of these keys too.
+
+The selected row also shows its extra actions as buttons. The launcher closes when you click into another window (unless you turn that off), press Escape on an empty field, or press the shortcut again.
 
 ## Settings
 
-Settings live in `~/.config/m3-launcher/config.json`. Only add the keys you want to change. The launcher picks up edits as soon as you save. For example:
+The **⋮** button changes all of these. They're saved in `~/.config/m3-launcher/config.json`, which you can also edit by hand. Only add the keys you want to change. The launcher picks up edits as soon as you save. For example:
 
 ```json
 {
@@ -130,13 +140,20 @@ Settings live in `~/.config/m3-launcher/config.json`. Only add the keys you want
 
 | Key | What it does | Default |
 |---|---|---|
-| `launcher.background` | `blur` or `solid`. The button in the empty search field changes this for you. | `blur` |
+| `launcher.background` | `blur` or `solid` | `blur` |
 | `launcher.radius` | The card's corner radius, in pixels | `36` |
 | `launcher.screen` | Which monitor to open on, by output name such as `DP-1` (`kscreen-doctor -o` lists yours). Empty means the first screen. | `""` |
+| `launcher.width` | The card's width, in pixels | `680` |
+| `launcher.top` | How far down the screen the card opens, as a fraction of the screen's height | `0.14` |
+| `launcher.listHeight` | How tall the results list grows before it scrolls, in pixels | `470` |
+| `launcher.limit` | The most results to show | `30` |
+| `launcher.keepSearch` | Reopen with the last search, selected so typing replaces it | `false` |
+| `launcher.closeOnClickAway` | Close when you click another window | `true` |
+| `launcher.actionButtons` | Show the selected result's extra actions as buttons. Shift+Return and Ctrl+1 … 9 work either way. | `true` |
 | `theme.mode` | `auto` (follow Plasma), `dark` or `light` | `auto` |
 | `theme.tintOpacity` | How opaque the tint over the blur is, from 0 to 1 | `0.55` |
 
-If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the launcher reads their `theme` section (`mode`, `tintOpacity`) from `~/.config/m3-widgets/config.json` first, so the two match. A `theme` in the launcher's own file wins. Their `accent` setting is ignored here: the launcher always uses Plasma's.
+If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the launcher reads their `theme` section (`mode`, `tintOpacity`) from `~/.config/m3-widgets/config.json` first, so the two match. A `theme` in the launcher's own file wins, and changing light/dark or the tint on the settings page writes one there. Their `accent` setting is ignored here: the launcher always uses Plasma's.
 
 ## Troubleshooting
 
@@ -150,6 +167,7 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 |---|---|
 | `shell.qml` | The entry point: the layer-shell window (namespace `m3-launcher`), the runner model and the IPC handler |
 | `Launcher.qml` | The card: search field, results list, keyboard handling |
+| `SettingsPage.qml` | The settings and the keyboard shortcut list, shown in the card |
 | `BlurBinding.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape |
 | `core/` | Settings, the colour scheme (`Theme.qml`), motion tokens and small shared components |
 | `scripts/` | `run.sh` and the systemd unit |
@@ -161,4 +179,4 @@ To render your own screenshot without anything appearing on screen:
 test/render.sh out.png "your query" [config.json]
 ```
 
-Set `M3_RENDER_RUNNER` to limit results to one runner, for example `krunner_services` for apps or `calculator`. That keeps your own files out of the picture.
+Set `M3_RENDER_RUNNER` to limit results to one runner, for example `krunner_services` for apps or `calculator`. That keeps your own files out of the picture. Set `M3_RENDER_SETTINGS=1` to render the settings page.

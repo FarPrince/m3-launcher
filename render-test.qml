@@ -25,13 +25,18 @@ ShellRoot {
                 }
             }
             Launcher {
-                x: 80; y: 40
-                width: 680
+                y: 40
+                width: Math.min(Config.launcher.width, 800)
+                x: (840 - width) / 2
                 height: wantedHeight
                 // M3_RENDER_RUNNER limits the search to one runner (e.g. "krunner_services"),
                 // so screenshots do not show personal files.
                 model: Milou.ResultsModel { limit: 30; singleRunner: Quickshell.env("M3_RENDER_RUNNER") || "" }
-                Component.onCompleted: query = Quickshell.env("M3_RENDER_QUERY")
+                Component.onCompleted: {
+                    query = Quickshell.env("M3_RENDER_QUERY");
+                    // M3_RENDER_SETTINGS=1 shows the settings page.
+                    settingsOpen = Quickshell.env("M3_RENDER_SETTINGS") === "1";
+                }
             }
         }
 
