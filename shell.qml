@@ -27,7 +27,7 @@ ShellRoot {
     // every open, so it is kept here).
     property string lastQuery: ""
     onOpenChanged: {
-        if (open) { used = true; activity.running = true; }
+        if (open) used = true;
         else if (runners.item) runners.item.queryString = "";
     }
     LazyLoader {
@@ -37,7 +37,8 @@ ShellRoot {
     }
 
     // KRunner keeps a search history per activity. File the launcher's under
-    // the current one too, so the two share it. Read again on every open.
+    // the current one too, so the two share it. Asked once, then followed
+    // by watching for changes, instead of a D-Bus call on every open.
     property string activityId: ""
     readonly property var runnerManager: runners.item ? runners.item.runnerManager : null
     function applyActivity() {
@@ -56,6 +57,25 @@ ShellRoot {
             }
         }
     }
+    // gdbus monitor waits for the activity manager and follows it across
+    // restarts; each time it gets a (new) owner, ask again, since a change
+    // may have been missed meanwhile.
+    Process {
+        id: activityWatch
+        running: shell.used
+        command: ["gdbus", "monitor", "--session", "--dest", "org.kde.ActivityManager",
+                  "--object-path", "/ActivityManager/Activities"]
+        stdout: SplitParser {
+            onRead: line => {
+                const m = /CurrentActivityChanged \('([^']+)'/.exec(line);
+                if (m) shell.activityId = m[1];
+                else if (/ is owned by /.test(line)) activity.running = true;
+            }
+        }
+        // Only if gdbus itself dies: start it again shortly.
+        onExited: activityRetry.restart()
+    }
+    Timer { id: activityRetry; interval: 10000; onTriggered: activityWatch.running = true }
 
     LazyLoader {
         active: shell.open && shell.screen !== null && !!runners.item
@@ -85,7 +105,9 @@ ShellRoot {
                 // Never taller than the screen below the card's top edge.
                 maxListHeight: Math.max(120, shell.screen.height * (1 - Config.launcher.top) - 120)
                 onCloseRequested: shell.open = false
-                onQueryChanged: shell.lastQuery = query
+                // Kept as it changes: the card may already be gone by the
+                // time anything here hears that it closed.
+                onKeptQueryChanged: shell.lastQuery = keptQuery
                 Component.onCompleted: if (Config.launcher.keepSearch) restore(shell.lastQuery)
             }
             // KWin's blur behind the card's rounded shape, while the blur

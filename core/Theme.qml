@@ -161,7 +161,7 @@ Singleton {
 
     FileView {
         id: kdeglobals
-        path: Quickshell.env("HOME") + "/.config/kdeglobals"
+        path: Config.configDir + "/kdeglobals"
         blockLoading: true
         watchChanges: true
         printErrors: false

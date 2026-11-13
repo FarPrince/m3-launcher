@@ -11,8 +11,10 @@ Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string path: Quickshell.env("M3_LAUNCHER_CONFIG") || (home + "/.config/m3-launcher/config.json")
-    readonly property string widgetsPath: home + "/.config/m3-widgets/config.json"
+    // Where KDE and the widgets keep their settings ($XDG_CONFIG_HOME).
+    readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")
+    readonly property string path: Quickshell.env("M3_LAUNCHER_CONFIG") || (configDir + "/m3-launcher/config.json")
+    readonly property string widgetsPath: configDir + "/m3-widgets/config.json"
 
     readonly property var defaults: ({
         // The accent is always Plasma's. mode: auto (Plasma's) | dark | light.

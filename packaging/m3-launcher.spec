@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.3.2
+Version:        0.3.3
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -97,6 +97,16 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.3.3-1
+- Auto-complete keeps completing as you type, not only the first time
+- Letting go of Shift before Tab stops the Shift+Tab repeat
+- "Keep the last search" also keeps a search cleared with Esc before closing
+- Shortcut setup runs beside the launcher, so a slow KDE at login can't
+  delay it
+- The width slider stops where the card would stop fitting the screen
+- KDE's settings files are found under $XDG_CONFIG_HOME
+- The current activity is watched instead of asked for on every open
+
 * Fri Nov 13 2026 FarPrince - 0.3.2-1
 - Dither the blurred card, so soft gradients behind it don't show bands
 - The History button opens KRunner's settings (the module was not found)

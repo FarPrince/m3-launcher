@@ -123,9 +123,17 @@ esac
 
 # 0.2.0 and 0.2.1 wrote "claimed" even when the claim failed; try once more.
 rm -f "$state/claimed"
-register || true
-# First run: claim Alt+Space once. If it fails, the next start retries.
-[ -e "$state/done" ] || [ -e "$state/declined" ] || claim || true
+# Register (and, on the first run, claim Alt+Space once; if that fails, the
+# next start retries) beside the launcher, not before it: at login KDE's
+# shortcut service may not answer yet, and each call can wait 5 s. Started
+# from a subshell that exits at once, so the job is handed to systemd and
+# never left as a zombie under qs, which this script becomes.
+(
+    {
+        register || true
+        [ -e "$state/done" ] || [ -e "$state/declined" ] || claim || true
+    } </dev/null &
+)
 
 # The blur module lives outside the system QML path, so plasmashell never loads it.
 export QML_IMPORT_PATH="@QMLDIR@${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"

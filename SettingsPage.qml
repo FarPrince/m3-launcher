@@ -224,12 +224,14 @@ Flickable {
             title: "Width"
             note: Config.launcher.width + " px"
             // The card grows both ways from the middle, so this slider, at its
-            // right edge, moves half the change.
+            // right edge, moves half the change. It stops where the card
+            // would no longer fit the screen (shell.qml keeps 16 px each
+            // side), so the card always moves with it.
             Slider {
                 width: 220
                 drift: 0.5
                 shift: root.width / 2
-                from: 480; to: 1000; stepSize: 20
+                from: 480; to: Math.max(from, Math.min(1000, Math.floor((Screen.width - 32) / stepSize) * stepSize)); stepSize: 20
                 value: Config.launcher.width
                 onMoved: v => Config.set("launcher", { width: v })
             }

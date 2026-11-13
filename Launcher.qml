@@ -31,6 +31,12 @@ Item {
     readonly property real listHeight: Math.min(Config.launcher.listHeight, maxListHeight)
     signal closeRequested()
 
+    // The search to keep for next time (Config.launcher.keepSearch): what is
+    // in the field, or else what Escape last cleared, since the usual way to
+    // close is Escape twice and the first one empties the field.
+    property string clearedQuery: ""
+    readonly property string keptQuery: search.text || clearedQuery
+
     // Reopen with the last query, selected, so typing replaces it.
     function restore(text) {
         if (!text) return;
@@ -54,7 +60,7 @@ Item {
     onHistoryBehaviorChanged: applyHistory()
     onRunnerManagerChanged: applyHistory()
     FileView {
-        path: Quickshell.env("HOME") + "/.config/krunnerrc"
+        path: Config.configDir + "/krunnerrc"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -74,6 +80,9 @@ Item {
             search.text = typed + past.slice(typed.length);
             search.select(search.text.length, typed.length);
             completing = false;
+            // Count only what was typed: the next key replaces the selected
+            // rest, which shortens the text but is still typing on.
+            typedLength = typed.length;
         } else {
             completion = past.slice(typed.length);
         }
@@ -114,7 +123,7 @@ Item {
     property int repeatDelay: 600     // Plasma's defaults, until kcminputrc says otherwise
     property int repeatRate: 25       // per second
     FileView {
-        path: Quickshell.env("HOME") + "/.config/kcminputrc"
+        path: Config.configDir + "/kcminputrc"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -135,11 +144,14 @@ Item {
             interval = Math.max(10, Math.round(1000 / root.repeatRate));
         }
     }
+    // Shift+Tab arrives as Backtab, but if Shift is let go first, Tab's release
+    // arrives as plain Tab. Count them as one key, so that release still stops.
+    function baseKey(key) { return key === Qt.Key_Backtab ? Qt.Key_Tab : key; }
     // A fresh press of a move key: one step now, the rest while it is held.
     function press(event, delta) {
         if (event.isAutoRepeat) return;   // the system's own repeat; ours is steadier
         move(delta);
-        held.key = event.key;
+        held.key = baseKey(event.key);
         held.step = delta;
         held.interval = repeatDelay;
         held.restart();
@@ -262,7 +274,7 @@ Item {
                 Keys.onPressed: event => {
                     const shift = event.modifiers & Qt.ShiftModifier, ctrl = event.modifiers & Qt.ControlModifier;
                     if (event.key === Qt.Key_Escape) {
-                        if (text !== "") text = "";
+                        if (text !== "") { root.clearedQuery = text; text = ""; }
                         else if (root.settingsOpen) root.settingsOpen = false;
                         else root.closeRequested();
                     } else if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !shift) || (ctrl && event.key === Qt.Key_N)) {
@@ -284,7 +296,7 @@ Item {
                 }
                 // Letting go of the held key (not a repeat's synthetic release) stops it.
                 Keys.onReleased: event => {
-                    if (event.key === held.key && !event.isAutoRepeat) held.stop();
+                    if (root.baseKey(event.key) === held.key && !event.isAutoRepeat) held.stop();
                 }
             }
             // A suggested past search, greyed after the typed text.
