@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.2.1
+Version:        0.2.2
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -97,6 +97,12 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Fri Nov 13 2026 FarPrince - 0.2.2-1
+- Register the "M3 Launcher" shortcut entry on every start, so it is listed
+  in System Settings without logging out; the Alt+Space claim failed
+  because KWin ignores keys for an entry it hasn't registered
+- A failed claim is retried on the next start instead of being marked done
+
 * Fri Nov 13 2026 FarPrince - 0.2.1-1
 - Enable the user service for everyone and start it in open sessions on
   install, so Alt+Space is taken without a manual step or a re-login

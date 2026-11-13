@@ -52,7 +52,7 @@ That's all. The package enables the launcher for every user, so it starts with e
 
 The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it), and a `m3-launcher` command in `/usr/bin`.
 
-**Alt+Space opens it.** The first time the launcher starts, it takes Alt+Space from KRunner and appears as **M3 Launcher** in **System Settings → Keyboard → Shortcuts**. KRunner keeps Alt+F2 and the Search key, so it's still there when you want it. This happens once: if you later give Alt+Space to something else in System Settings, the launcher leaves it alone.
+**Alt+Space opens it.** Whenever the launcher runs, it's listed as **M3 Launcher** in **System Settings → Keyboard → Shortcuts**, where you can give it any key. The first time it starts, it also takes Alt+Space from KRunner. KRunner keeps Alt+F2 and the Search key, so it's still there when you want it. This happens once: if you later give Alt+Space to something else in System Settings, the launcher leaves it alone.
 
 ```bash
 m3-launcher shortcut status    # who has which keys
