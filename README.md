@@ -109,9 +109,11 @@ Start typing. Results fill in as each runner answers, grouped by where they came
 | Return | Run the selected result |
 | Shift+Return | Run the result's first extra action, such as "Open containing folder" or "Run in terminal" |
 | Ctrl+1 … Ctrl+9 | Run the result's first to ninth extra action |
-| Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection |
+| Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection. Hold to keep moving after a short delay. |
 | Page Up/Page Down | Move six rows at a time |
 | Escape | Clear the query. Press it again to close. |
+
+Held keys repeat with your Plasma keyboard repeat delay and rate (600 ms, then 25 rows a second, unless you've changed them). This works even if key repeat is turned off in System Settings.
 
 The selected row also shows its extra actions as buttons. The launcher closes when you click into another window, press Escape on an empty field, or press the shortcut again.
 

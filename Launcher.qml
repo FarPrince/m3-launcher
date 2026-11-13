@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import org.kde.milou as Milou
 import "core"
 
@@ -8,7 +9,8 @@ import "core"
 // web shortcuts, …) carries over. Opened with `qs … ipc call launcher toggle`
 // (shell.qml); KRunner itself stays installed as a fallback.
 //
-// Keys: type to search; Up/Down or Tab/Shift+Tab move; Return runs;
+// Keys: type to search; Up/Down or Tab/Shift+Tab move (held, they repeat);
+// Return runs;
 // Shift+Return runs the result's first action; Ctrl+1..9 its actions 1 to 9;
 // Escape clears the query, then closes.
 Item {
@@ -31,7 +33,10 @@ Item {
     readonly property bool windowActive: Window.active
     onWindowActiveChanged: {
         if (windowActive) wasActive = true;
-        else if (wasActive) closeRequested();
+        else {
+            held.stop();
+            if (wasActive) closeRequested();
+        }
     }
 
     // Move the selection by delta rows, staying on a result. Never -1: a
@@ -40,6 +45,43 @@ Item {
         if (results.count > 0)
             results.currentIndex = Math.max(0, Math.min(results.count - 1, results.currentIndex + delta));
     }
+    // Holding a move key moves one row, then repeats after Plasma's repeat
+    // delay, at its rate. The launcher repeats them itself, so this works
+    // even with key repeat turned off in Plasma (kcminputrc KeyRepeat=nothing).
+    property int repeatDelay: 600     // Plasma's defaults, until kcminputrc says otherwise
+    property int repeatRate: 25       // per second
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/kcminputrc"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const delay = parseInt(Theme.kconfigValue(text(), "Keyboard", "RepeatDelay"));
+            const rate = parseFloat(Theme.kconfigValue(text(), "Keyboard", "RepeatRate"));
+            root.repeatDelay = delay > 0 ? delay : 600;
+            root.repeatRate = rate > 0 ? rate : 25;
+        }
+    }
+    Timer {
+        id: held
+        property int key: 0
+        property int step: 0
+        repeat: true
+        onTriggered: {
+            root.move(step);
+            interval = Math.max(10, Math.round(1000 / root.repeatRate));
+        }
+    }
+    // A fresh press of a move key: one step now, the rest while it is held.
+    function press(event, delta) {
+        if (event.isAutoRepeat) return;   // the system's own repeat; ours is steadier
+        move(delta);
+        held.key = event.key;
+        held.step = delta;
+        held.interval = repeatDelay;
+        held.restart();
+    }
+
     function runCurrent(action) {
         const i = results.currentIndex;
         if (i < 0 || i >= results.count) return;
@@ -136,19 +178,23 @@ Item {
                     if (event.key === Qt.Key_Escape) {
                         if (text !== "") text = ""; else root.closeRequested();
                     } else if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !shift) || (ctrl && event.key === Qt.Key_N)) {
-                        root.move(1);
+                        root.press(event, 1);
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
-                        root.move(-1);
+                        root.press(event, -1);
                     } else if (event.key === Qt.Key_PageDown) {
-                        root.move(6);
+                        root.press(event, 6);
                     } else if (event.key === Qt.Key_PageUp) {
-                        root.move(-6);
+                        root.press(event, -6);
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         root.runCurrent(shift ? 0 : undefined);
                     } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                         root.runCurrent(event.key - Qt.Key_1);
                     } else return;
                     event.accepted = true;
+                }
+                // Letting go of the held key (not a repeat's synthetic release) stops it.
+                Keys.onReleased: event => {
+                    if (event.key === held.key && !event.isAutoRepeat) held.stop();
                 }
             }
             Label {
