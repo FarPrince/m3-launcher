@@ -27,13 +27,34 @@ ShellRoot {
     // every open, so it is kept here).
     property string lastQuery: ""
     onOpenChanged: {
-        if (open) used = true;
+        if (open) { used = true; activity.running = true; }
         else if (runners.item) runners.item.queryString = "";
     }
     LazyLoader {
         id: runners
         active: shell.used
         Milou.ResultsModel { limit: Config.launcher.limit }
+    }
+
+    // KRunner keeps a search history per activity. File the launcher's under
+    // the current one too, so the two share it. Read again on every open.
+    property string activityId: ""
+    readonly property var runnerManager: runners.item ? runners.item.runnerManager : null
+    function applyActivity() {
+        if (runnerManager && activityId) runnerManager.setHistoryEnvironmentIdentifier(activityId);
+    }
+    onActivityIdChanged: applyActivity()
+    onRunnerManagerChanged: applyActivity()
+    Process {
+        id: activity
+        command: ["gdbus", "call", "--session", "--timeout", "2", "--dest", "org.kde.ActivityManager",
+                  "--object-path", "/ActivityManager/Activities", "--method", "org.kde.ActivityManager.Activities.CurrentActivity"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = /'([^']+)'/.exec(text);
+                if (m) shell.activityId = m[1];
+            }
+        }
     }
 
     LazyLoader {

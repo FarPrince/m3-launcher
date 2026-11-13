@@ -13,12 +13,19 @@ Flickable {
 
     property int repeatDelay: 600
     property int repeatRate: 25
+    property string historyBehavior: ""
     // Asked when a button opens System Settings, which would sit under the card.
     signal closeRequested()
 
-    function openSettings(module) {
-        Quickshell.execDetached(["systemsettings", module]);
+    function openSettings(command) {
+        Quickshell.execDetached(command);
         closeRequested();
+    }
+
+    // Changing the list height resizes this page; keep the slider in view.
+    onHeightChanged: if (listSlider.pressed) {
+        const bottom = listSlider.mapToItem(contentItem, 0, listSlider.height).y + 8;
+        if (bottom > contentY + height) contentY = Math.min(contentHeight - height, bottom - height);
     }
 
     contentHeight: column.implicitHeight
@@ -216,10 +223,12 @@ Flickable {
         Setting {
             title: "Width"
             note: Config.launcher.width + " px"
-            // Applied on release: the card resizes around the pointer.
+            // The card grows both ways from the middle, so this slider, at its
+            // right edge, moves half the change.
             Slider {
                 width: 220
-                live: false
+                drift: 0.5
+                shift: root.width / 2
                 from: 480; to: 1000; stepSize: 20
                 value: Config.launcher.width
                 onMoved: v => Config.set("launcher", { width: v })
@@ -230,7 +239,6 @@ Flickable {
             note: Math.round(Config.launcher.top * 100) + "% of the screen's height"
             Slider {
                 width: 220
-                live: false
                 from: 0; to: 0.4; stepSize: 0.01
                 value: Config.launcher.top
                 onMoved: v => Config.set("launcher", { top: v })
@@ -238,8 +246,9 @@ Flickable {
         }
         Setting {
             title: "Results list height"
-            note: "Up to " + Config.launcher.listHeight + " px, then it scrolls"
+            note: "Up to " + Config.launcher.listHeight + " px, then it scrolls. This page is as tall."
             Slider {
+                id: listSlider
                 width: 220
                 from: 240; to: 800; stepSize: 10
                 value: Config.launcher.listHeight
@@ -260,7 +269,14 @@ Flickable {
         Setting {
             title: "Search plugins"
             note: "Choose what the launcher searches, in KRunner's settings"
-            PillButton { text: "Choose"; onClicked: root.openSettings("kcm_plasmasearch") }
+            PillButton { text: "Choose"; onClicked: root.openSettings(["systemsettings", "kcm_plasmasearch"]) }
+        }
+        Setting {
+            title: "History"
+            note: (root.historyBehavior === "Disabled" ? "Off"
+                 : root.historyBehavior === "CompletionSuggestion" ? "Suggests a past search as you type; → takes it"
+                 : "Completes past searches as you type") + ". Shared with KRunner, and set in its settings."
+            PillButton { text: "Change"; onClicked: root.openSettings(["kcmshell6", "kcm_krunnersettings"]) }
         }
         Setting {
             title: "Most results"
@@ -307,7 +323,7 @@ Flickable {
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "edit"
-                    onClicked: root.openSettings("kcm_keys")
+                    onClicked: root.openSettings(["systemsettings", "kcm_keys"])
                 }
             }
         }
@@ -326,5 +342,28 @@ Flickable {
         Setting { title: "Move up"; Chords { chords: [["↑"], ["Shift", "Tab"], ["Ctrl", "P"]] } }
         Setting { title: "Move six rows"; Chords { chords: [["Page Up"], ["Page Down"]] } }
         Setting { title: "Clear the search, then close"; Chords { chords: [["Esc"]] } }
+        Setting {
+            visible: root.historyBehavior === "CompletionSuggestion"
+            title: "Take the suggested past search"
+            Chords { chords: [["→"], ["End"]] }
+        }
+
+        Heading { text: "Reset" }
+        Setting {
+            id: reset
+            property bool armed: false
+            title: "Reset all settings"
+            note: reset.armed ? "Press again to reset everything on this page"
+                              : "Back to the defaults. The shortcut and KRunner's settings stay as they are."
+            PillButton {
+                text: reset.armed ? "Reset now" : "Reset"
+                icon: "settings_backup_restore"
+                onClicked: {
+                    if (reset.armed) { Config.reset(); reset.armed = false; }
+                    else { reset.armed = true; disarm.restart(); }
+                }
+            }
+            Timer { id: disarm; interval: 4000; onTriggered: reset.armed = false }
+        }
     }
 }

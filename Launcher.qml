@@ -34,8 +34,56 @@ Item {
     // Reopen with the last query, selected, so typing replaces it.
     function restore(text) {
         if (!text) return;
+        completing = true;
         search.text = text;
         search.selectAll();
+        completing = false;
+    }
+
+    // KRunner's history setting (krunnerrc [General] historyBehavior), so the
+    // launcher and KRunner behave alike: "Disabled" keeps no history,
+    // "CompletionSuggestion" shows a past search greyed after what you typed
+    // (Right or End takes it), and "ImmediateCompletion" types it in, with the
+    // added part selected. The history itself is KRunner's: shell.qml files
+    // it under the current activity, as KRunner does.
+    property string historyBehavior: "ImmediateCompletion"
+    readonly property var runnerManager: model ? model.runnerManager : null
+    function applyHistory() {
+        if (runnerManager) runnerManager.historyEnabled = historyBehavior !== "Disabled";
+    }
+    onHistoryBehaviorChanged: applyHistory()
+    onRunnerManagerChanged: applyHistory()
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/krunnerrc"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.historyBehavior = Theme.kconfigValue(text(), "General", "historyBehavior") || "ImmediateCompletion"
+    }
+    // The greyed rest of a suggested past search ("CompletionSuggestion").
+    property string completion: ""
+    property bool completing: false     // the text is being set by completion, not typed
+    property int typedLength: 0
+    function complete() {
+        const typed = search.text;
+        if (historyBehavior === "Disabled" || !runnerManager || typed === "" || search.cursorPosition !== typed.length) return;
+        const past = String(runnerManager.getHistorySuggestion(typed) || "");
+        if (past.length <= typed.length || !past.toLowerCase().startsWith(typed.toLowerCase())) return;
+        if (historyBehavior === "ImmediateCompletion") {
+            completing = true;
+            search.text = typed + past.slice(typed.length);
+            search.select(search.text.length, typed.length);
+            completing = false;
+        } else {
+            completion = past.slice(typed.length);
+        }
+    }
+    function acceptCompletion() {
+        completing = true;
+        search.text += completion;
+        search.cursorPosition = search.text.length;
+        completion = "";
+        completing = false;
     }
 
     // Height the window should have: search field plus the results shown.
@@ -190,6 +238,13 @@ Item {
                     root.model.queryString = text;
                     results.currentIndex = 0;
                     if (text !== "") root.settingsOpen = false;
+                    // Complete only when typing added to the text, never on
+                    // deleting: the cursor has moved by the time this runs.
+                    const grew = text.length > root.typedLength;
+                    root.typedLength = text.length;
+                    if (root.completing) return;
+                    root.completion = "";
+                    if (grew) Qt.callLater(root.complete);
                 }
 
                 Keys.onPressed: event => {
@@ -210,6 +265,8 @@ Item {
                         root.runCurrent(shift ? 0 : undefined);
                     } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                         root.runCurrent(event.key - Qt.Key_1);
+                    } else if ((event.key === Qt.Key_Right || event.key === Qt.Key_End) && root.completion !== "" && cursorPosition === text.length) {
+                        root.acceptCompletion();
                     } else return;
                     event.accepted = true;
                 }
@@ -217,6 +274,18 @@ Item {
                 Keys.onReleased: event => {
                     if (event.key === held.key && !event.isAutoRepeat) held.stop();
                 }
+            }
+            // A suggested past search, greyed after the typed text.
+            Text {
+                x: search.x + search.cursorRectangle.x + search.cursorRectangle.width
+                anchors.verticalCenter: search.verticalCenter
+                width: Math.max(0, search.x + search.width - x)
+                visible: root.completion !== "" && search.cursorPosition === search.text.length
+                text: root.completion
+                font: search.font
+                color: Theme.fgSurfaceVariant
+                opacity: 0.6
+                elide: Text.ElideRight
             }
             Label {
                 anchors.fill: search
@@ -255,9 +324,12 @@ Item {
             id: settings
             active: root.settingsOpen
             anchors { top: field.bottom; topMargin: 8; left: parent.left; right: parent.right; margins: 8 }
-            height: item ? Math.min(item.contentHeight, 470, root.maxListHeight) : 0
+            // As tall as the results list may grow, so changing that setting
+            // shows its height live.
+            height: item ? Math.min(item.contentHeight, root.listHeight) : 0
             sourceComponent: SettingsPage {
                 onCloseRequested: root.closeRequested()
+                historyBehavior: root.historyBehavior
                 repeatDelay: root.repeatDelay
                 repeatRate: root.repeatRate
                 opacity: 0

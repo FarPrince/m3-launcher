@@ -25,7 +25,9 @@ Before you type, the card is just the search field. The **⋮** button at its en
   <img src="docs/images/empty.png" width="600" alt="The empty launcher with the settings button at the end of the search field">
 </p>
 
-The settings open in the card, in place of the results. Changes apply as you make them. **Search plugins** opens KRunner's own plugin settings, where you choose what gets searched (the launcher uses the same choices as KRunner). Below the settings is a list of every keyboard shortcut, including the key that opens the launcher. The pencil next to that key opens System Settings, where you can change it. Start typing, or press Escape, to go back to searching.
+The settings open in the card, in place of the results. Changes apply as you make them. **Search plugins** opens KRunner's own plugin settings, where you choose what gets searched (the launcher uses the same choices as KRunner). Below the settings is a list of every keyboard shortcut, including the key that opens the launcher. The pencil next to that key opens System Settings, where you can change it. Start typing, or press Escape, to go back to searching. Width, distance from the top and the results list height show live as you drag them; the settings page itself is as tall as the results list will be. **Reset** (press it twice) puts every setting back to its default.
+
+The launcher follows KRunner's **history** setting and shares KRunner's search history, kept per activity as KRunner does. With auto-complete, a past search is typed in for you with the added part selected, so typing on replaces it. With suggestions, it's shown greyed and → or End takes it. Change it on the settings page, which opens KRunner's settings.
 
 <p align="center">
   <img src="docs/images/settings.png" width="600" alt="The settings page: background, light or dark, tint, corner radius, width, distance from the top and results list height">
@@ -119,6 +121,7 @@ Start typing. Results fill in as each runner answers, grouped by where they came
 | Ctrl+1 … Ctrl+9 | Run the result's first to ninth extra action |
 | Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection. Hold to keep moving after a short delay. |
 | Page Up/Page Down | Move six rows at a time |
+| → or End | Take the greyed past search (when KRunner's history is set to suggestions) |
 | Escape | Clear the query. Press it again to close (or, on the settings page, to go back). |
 
 Held keys repeat with your Plasma keyboard repeat delay and rate (600 ms, then 25 rows a second, unless you've changed them). This works even if key repeat is turned off in System Settings.

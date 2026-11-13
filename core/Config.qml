@@ -61,6 +61,13 @@ Singleton {
         saveTimer.restart();
     }
 
+    // Back to the defaults: empties this file. The widgets' theme, if any,
+    // applies again.
+    function reset() {
+        own = {};
+        saveTimer.restart();
+    }
+
     FileView {
         id: file
         path: root.path

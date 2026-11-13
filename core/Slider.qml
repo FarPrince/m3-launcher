@@ -2,7 +2,11 @@ import QtQuick
 
 // M3 Expressive slider: a thick track split by a narrow upright handle, with
 // a gap either side of it. `value` stays bound to the setting; dragging or
-// clicking emits `moved` with the new, stepped value.
+// clicking emits `moved` with the new, stepped value, live.
+// A setting that moves the slider itself (the card's width, which grows the
+// card both ways) sets `drift`: how many px the slider moves on screen per
+// unit of value. `shift` is bound to where the slider actually is, so the
+// handle stays under the pointer even while the window catches up.
 Item {
     id: root
 
@@ -10,26 +14,33 @@ Item {
     property real to: 1
     property real stepSize: 0.05
     property real value: 0
-    // false: show the value while dragging and emit `moved` only on release
-    // (for settings that move or resize the card under the pointer).
-    property bool live: true
-    property real dragged: value
-    readonly property real shown: area.pressed && !live ? dragged : value
+    property real drift: 0
+    property real shift: 0
+    readonly property bool pressed: area.pressed
+    property real startValue: 0
+    property real startShift: 0
     signal moved(real value)
 
     implicitWidth: 200
     implicitHeight: 44
     opacity: enabled ? 1 : 0.38
 
-    readonly property real fraction: Math.max(0, Math.min(1, (shown - from) / (to - from)))
+    readonly property real fraction: Math.max(0, Math.min(1, (value - from) / (to - from)))
     readonly property real handleX: Math.round(fraction * (width - handle.width))
     readonly property int gap: 6
 
+    // The value whose handle sits under the pointer, x being the pointer in
+    // the slider's coordinates now. Solved in the frame of the slider as it
+    // was at the press: there the pointer is at x plus how far the slider has
+    // moved since, and the handle at drift * (v - startValue) + its place on
+    // the track.
     function pick(x) {
-        const raw = from + Math.max(0, Math.min(1, x / width)) * (to - from);
-        const v = Math.round((from + Math.round((raw - from) / stepSize) * stepSize) * 1000) / 1000;
-        if (!live) dragged = v;
-        else if (v !== value) moved(v);
+        const span = to - from, track = width;
+        const p = x + (shift - startShift);
+        const raw = (p + drift * startValue + from * track / span) / (drift + track / span);
+        const clamped = Math.max(from, Math.min(to, raw));
+        const v = Math.round((from + Math.round((clamped - from) / stepSize) * stepSize) * 1000) / 1000;
+        if (v !== value) moved(v);
     }
 
     Rectangle {
@@ -66,8 +77,11 @@ Item {
         anchors.fill: parent
         preventStealing: true
         cursorShape: Qt.PointingHandCursor
-        onPressed: mouse => { root.dragged = root.value; root.pick(mouse.x); }
-        onReleased: if (!root.live && root.dragged !== root.value) root.moved(root.dragged)
+        onPressed: mouse => {
+            root.startValue = root.value;
+            root.startShift = root.shift;
+            root.pick(mouse.x);
+        }
         onPositionChanged: mouse => { if (pressed) root.pick(mouse.x); }
     }
 }
