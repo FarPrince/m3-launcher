@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Material 3 Expressive launcher for KDE Plasma 6 (Wayland). Quickshell (`qs`) draws a layer-shell card over KRunner's engine (`org.kde.milou` `ResultsModel`). It runs in its own process and never loads into `plasmashell`.
+
+## Commands
+
+```bash
+cmake -S native -B native/build -G Ninja && cmake --build native/build   # build the M3Blur QML module
+test/render.sh out.png "query" [config.json]                             # headless render to PNG
+M3_RENDER_RUNNER=calculator test/render.sh out.png "2+2"                 # one runner only (no personal files)
+qmllint -I native/build/qml shell.qml Launcher.qml core/*.qml            # lint
+scripts/run.sh -d                                                        # live run (background)
+qs -p ~/Downloads/m3-launcher ipc call launcher toggle                   # open/close a live instance
+```
+
+There are no unit tests. Check changes with `test/render.sh` and read the PNG. It runs offscreen with the software renderer (`QT_QUICK_BACKEND=software`), so `Theme.effects` is false and shader effects (EdgeFade) are off there.
+
+## Safety rules
+
+- Never restart or reload `plasmashell`, and never install anything that replaces Plasma's shell package or theme. Not crashing the desktop matters more than any feature.
+- Prefer headless checks. Ask before a live run, before `systemctl --user` changes, and before taking a global shortcut (Alt+Space belongs to KRunner).
+- `sudo` needs a password, so the user installs system packages themselves.
+- Fix problems inside this project. Don't change global KWin or compositor settings as a fix.
+- Keep personal data out of committed screenshots: render with `M3_RENDER_RUNNER` set.
+
+## Architecture
+
+- `shell.qml` holds the open state, IPC (`launcher` target: `toggle`/`open`/`close`), and a `LazyLoader` window that exists only while open. The `ResultsModel` is created on first use and then kept, with its query cleared on close. Destroying it while runners are busy can crash, so don't make it per-open.
+- `Launcher.qml` is the card. Its `wantedHeight` drives the window's height, so the layer-shell surface is only as big as the card and nothing around it is covered or blurred.
+- `BlurBinding.qml` is loaded through a `Loader` so the launcher still starts (solid) when `native/` isn't built. `native/blurbehind.cpp` turns `{x, y, width, height, radius}` rects into a `QRegion` for `KWindowEffects::enableBlurBehind`. `scripts/run.sh` adds `native/build/qml` to `QML_IMPORT_PATH`.
+- `core/Config.qml` merges defaults, then the `theme` section of `~/.config/m3-widgets/config.json`, then `~/.config/m3-launcher/config.json` (or `$M3_LAUNCHER_CONFIG`). `merge()` only keeps keys present in `defaults`, so **a new setting must get a default there**. `Config.set(section, values)` writes back after 400 ms.
+- `core/Theme.qml` builds the M3 palette in OKLCH from Plasma's accent colour in `~/.config/kdeglobals`, and follows its light/dark scheme unless `theme.mode` overrides it. `palette()` runs on every frame of an accent blend, so it only computes roles that are used. Add a role there and as a property when you need one.
+- The accent only ever comes from Plasma (user decision, 2026-11-13). Don't add wallpaper, album-art or fixed-colour accents back. The widgets' `theme.accent` is deliberately ignored.
+
+## Conventions
+
+- Material's `onX` colour roles are named `fgX`. QML treats a property named `on` + capital letter as a signal handler.
+- Use `Label` with a type-scale `role` (or `Theme.font(role)`) for text, `Spatial` for size/position/shape animation and `Fade` for colour, with the timing tokens from `Motion`.
+- Tell results apart by `matchId` prefix (`exec:`, `file:`, `calculator`, `unitconverter`, `krunner_*`). Never compare `category`: it is translated, and the English names change between Plasma versions.
+- Comments explain why, in plain sentences. Keep the existing style: short files, no dead code carried over from the widgets project.
+- Commits are only made when the user asks.
+
+## Related repos
+
+- `~/Downloads/widgets` (`FarPrince/m3-widgets`): the desktop widgets. They share the `theme` config section and much of `core/`. A fix in a shared component may belong in both.
+- `FarPrince/material-3-expressive-qt`: notes on M3 Expressive in Qt/QML. Styling lessons go in its `docs/`.

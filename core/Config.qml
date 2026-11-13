@@ -15,12 +15,13 @@ Singleton {
     readonly property string widgetsPath: home + "/.config/m3-widgets/config.json"
 
     readonly property var defaults: ({
-        // accent: "auto" (Plasma's) | "wallpaper" | "album" (cover of the playing
-        // track, else Plasma's) | "#rrggbb"; mode: auto | dark | light.
+        // The accent is always Plasma's. mode: auto (Plasma's) | dark | light.
         // tintOpacity: how see-through the card is over the blur.
-        theme: { accent: "auto", mode: "auto", tintOpacity: 0.55, radius: 28 },
+        theme: { mode: "auto", tintOpacity: 0.55 },
         // background: "blur" (KWin blurs what is behind the card) | "solid".
-        launcher: { background: "blur" }
+        // radius: the card's corner radius in px (the search pill keeps its own).
+        // screen: output name to open on, e.g. "DP-1"; "" is the first screen.
+        launcher: { background: "blur", radius: 36, screen: "" }
     })
 
     property var own: ({})

@@ -61,7 +61,8 @@ void BlurBehind::setWindow(QWindow *window)
             KWindowEffects::enableBlurBehind(m_window, false, QRegion());
             m_applied = false;
         }
-        disconnect(m_window, nullptr, this, nullptr);
+        // The connection's receiver is the timer, not this object.
+        disconnect(m_window, nullptr, &m_update, nullptr);
     }
     m_window = window;
     if (m_window) {

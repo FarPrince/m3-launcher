@@ -9,7 +9,7 @@ import "core"
 // (shell.qml); KRunner itself stays installed as a fallback.
 //
 // Keys: type to search; Up/Down or Tab/Shift+Tab move; Return runs;
-// Shift+Return runs the result's first action; Ctrl+1..9 its other actions;
+// Shift+Return runs the result's first action; Ctrl+1..9 its actions 1 to 9;
 // Escape clears the query, then closes.
 Item {
     id: root
@@ -34,10 +34,11 @@ Item {
         else if (wasActive) closeRequested();
     }
 
-    function reset() {
-        search.text = "";
-        results.currentIndex = 0;
-        search.forceActiveFocus();
+    // Move the selection by delta rows, staying on a result. Never -1: a
+    // ListView keeps an index cleared by hand even after results arrive.
+    function move(delta) {
+        if (results.count > 0)
+            results.currentIndex = Math.max(0, Math.min(results.count - 1, results.currentIndex + delta));
     }
     function runCurrent(action) {
         const i = results.currentIndex;
@@ -47,20 +48,42 @@ Item {
         if (close) root.closeRequested();
     }
 
-    // Pick an icon for a category when the result's own icon is missing.
-    function fallbackIcon(category) {
-        return ({ Applications: "apps", "System Settings": "settings", Calculator: "calculate", Folders: "folder",
-                  Documents: "description", Images: "image", Texts: "article", Audio: "music_note", Videos: "movie",
-                  Presentations: "slideshow", Spreadsheets: "table_chart", "Web Search": "travel_explore",
-                  Dictionary: "menu_book", Bookmarks: "bookmark", "Recent Files": "history", "Software Center": "shopping_bag",
-                  Windows: "web_asset", "Unit Conversion": "straighten", "Date and Time": "schedule", Places: "place" })[category] || "search";
+    // Results are told apart by their match id, which starts with the runner's
+    // own prefix. Category names are translated, so they only work in English.
+    readonly property var fallbackIcons: [
+        ["exec:", "apps"], ["applications:", "apps"], ["file:", "description"], ["calculator", "calculate"],
+        ["unitconverter", "straighten"], ["krunner_systemsettings", "settings"], ["krunner_keys", "keyboard"],
+        ["krunner_webshortcuts", "travel_explore"], ["krunner_bookmarks", "bookmark"], ["krunner_dictionary", "menu_book"],
+        ["krunner_appstream", "shopping_bag"], ["krunner_kwin", "web_asset"], ["krunner_recentdocuments", "history"],
+        ["krunner_placesrunner", "place"], ["org.kde.datetime", "schedule"], ["krunner_shell", "terminal"]
+    ]
+    // A Material icon for a result whose own icon is missing.
+    function fallbackIcon(matchId) {
+        const id = String(matchId || "");
+        const hit = fallbackIcons.find(p => id.startsWith(p[0]));
+        return hit ? hit[1] : "search";
+    }
+    // Calculator and unit answers are the result itself: shown large.
+    function isAnswer(matchId) {
+        const id = String(matchId || "");
+        return id.startsWith("calculator") || id.startsWith("unitconverter");
+    }
+
+    // Hover selects a row only when the pointer really moved: rows that scroll
+    // under a resting pointer (keyboard navigation) must not take the selection.
+    property point pointer: Qt.point(-1, -1)
+    function pointerMoved(item, x, y) {
+        const p = item.mapToGlobal(x, y);
+        const moved = p.x !== pointer.x || p.y !== pointer.y;
+        pointer = p;
+        return moved;
     }
 
     // The card, scaled and faded in on open.
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 36
+        radius: Config.launcher.radius
         color: root.blurred ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Config.theme.tintOpacity)
              : Theme.surfaceContainer
         border.width: 1
@@ -113,13 +136,13 @@ Item {
                     if (event.key === Qt.Key_Escape) {
                         if (text !== "") text = ""; else root.closeRequested();
                     } else if (event.key === Qt.Key_Down || (event.key === Qt.Key_Tab && !shift) || (ctrl && event.key === Qt.Key_N)) {
-                        results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1);
+                        root.move(1);
                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_P)) {
-                        results.currentIndex = Math.max(0, results.currentIndex - 1);
+                        root.move(-1);
                     } else if (event.key === Qt.Key_PageDown) {
-                        results.currentIndex = Math.min(results.count - 1, results.currentIndex + 6);
+                        root.move(6);
                     } else if (event.key === Qt.Key_PageUp) {
-                        results.currentIndex = Math.max(0, results.currentIndex - 6);
+                        root.move(-6);
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         root.runCurrent(shift ? 0 : undefined);
                     } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
@@ -185,7 +208,8 @@ Item {
             preferredHighlightBegin: 40
             preferredHighlightEnd: height - 40
             WheelScroll { view: results }
-            layer.enabled: Theme.effects
+            // The fade costs an offscreen pass every frame: only while the list scrolls.
+            layer.enabled: Theme.effects && contentHeight > height
             layer.effect: EdgeFade { view: results }
 
             section.property: "category"
@@ -218,26 +242,28 @@ Item {
                 required property var display
                 required property var decoration
                 required property var subtext
-                required property var category
+                required property var matchId
                 required property var actions
                 readonly property bool current: ListView.isCurrentItem
-                // Most runners give an icon-theme name; applications give a QIcon,
-                // so their icon comes from the matching desktop entry instead.
+                // Runners give an icon-theme name. A result with a QIcon instead
+                // (older Plasma for applications) gets the icon of the desktop
+                // entry with the same name; the length read re-runs this once
+                // the entries have loaded.
                 readonly property string iconName: typeof decoration === "string" ? decoration
-                    : category === "Applications" && DesktopEntries.applications.values.length >= 0
+                    : DesktopEntries.applications.values.length >= 0
                       ? ((DesktopEntries.heuristicLookup(String(display)) || {}).icon || "") : ""
-                // Calculator and unit answers are the result itself: shown large.
-                readonly property bool answer: category === "Calculator" || category === "Unit Conversion"
+                readonly property bool answer: root.isAnswer(matchId)
                 readonly property string iconUrl: iconName ? Quickshell.iconPath(iconName, true) : ""
 
                 width: ListView.view.width
                 height: answer ? 72 : 60
 
                 MouseArea {
+                    id: hover
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: results.currentIndex = row.index
+                    onPositionChanged: mouse => { if (root.pointerMoved(hover, mouse.x, mouse.y)) results.currentIndex = row.index; }
                     onClicked: { results.currentIndex = row.index; root.runCurrent(); }
                 }
 
@@ -260,7 +286,7 @@ Item {
                     Icon {
                         anchors.centerIn: parent
                         visible: row.iconUrl === ""
-                        text: root.fallbackIcon(row.category)
+                        text: root.fallbackIcon(row.matchId)
                         size: 22
                         color: Theme.fgSurfaceVariant
                     }

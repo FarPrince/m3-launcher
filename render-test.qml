@@ -28,7 +28,9 @@ ShellRoot {
                 x: 80; y: 40
                 width: 680
                 height: wantedHeight
-                model: Milou.ResultsModel { limit: 30 }
+                // M3_RENDER_RUNNER limits the search to one runner (e.g. "krunner_services"),
+                // so screenshots do not show personal files.
+                model: Milou.ResultsModel { limit: 30; singleRunner: Quickshell.env("M3_RENDER_RUNNER") || "" }
                 Component.onCompleted: query = Quickshell.env("M3_RENDER_QUERY")
             }
         }

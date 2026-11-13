@@ -13,7 +13,11 @@ import "core"
 ShellRoot {
     id: shell
 
-    readonly property var screen: Quickshell.screens.length ? Quickshell.screens[0] : null
+    // The screen named by Config.launcher.screen (an output name such as
+    // "DP-1"), else the first one. KWin does not tell clients which screen
+    // has focus, so the launcher cannot follow it.
+    readonly property var screen: Array.prototype.find.call(Quickshell.screens, s => s.name === Config.launcher.screen)
+        || (Quickshell.screens.length ? Quickshell.screens[0] : null)
 
     // The runner model starts on first use and then stays, cleared between
     // uses: destroying it while runners are busy can crash.

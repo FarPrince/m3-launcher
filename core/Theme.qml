@@ -2,82 +2,44 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Mpris
 
-// Material 3 colour roles, generated from an accent colour and following
-// Plasma's light or dark scheme. Config.theme.accent picks the accent:
-// "auto" (Plasma's, from kdeglobals), "wallpaper" or "album" (the strongest
-// colour of that image, from scripts/accent.py; "album" falls back to Plasma's
-// when nothing is playing), or a fixed "#rrggbb". Tonal palettes are built in
+// Material 3 colour roles, generated from Plasma's accent colour (kdeglobals)
+// and following Plasma's light or dark scheme. Tonal palettes are built in
 // OKLCH, which approximates Material's HCT closely enough for UI roles.
 Singleton {
     id: root
 
     property color source: "#6750a4"
     property bool dark: true
-    // Accent changes after start-up (a new track, a new wallpaper) blend over.
+    // Accent changes after start-up blend over.
     property bool ready: false
     Behavior on source { enabled: root.ready; ColorAnimation { duration: 600; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.effectsSlow } }
-
-    // "album": the cover of the track that is playing right now; with nothing
-    // playing (or no cover) the accent is Plasma's, as with "auto".
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || null
-    readonly property string artUrl: player && player.trackArtUrl ? player.trackArtUrl : ""
-    readonly property string accentImage: Config.theme.accent === "album" ? artUrl
-        : Config.theme.accent === "wallpaper" ? Blur.source : ""
-    // The colour accent.py found in accentImage; empty for a grey image or none.
-    property string imageAccent: ""
-    onAccentImageChanged: accentDelay.restart()
-    onImageAccentChanged: refresh()
 
     readonly property var p: palette(source, dark)
 
     // "fgX" is Material's "onX" role (content colour on X). QML reads property
     // names starting with "on" as signal handlers, so they cannot be used.
+    // Only the roles the launcher draws with are built.
     readonly property color primary: p.primary
     readonly property color fgPrimary: p.onPrimary
-    readonly property color primaryContainer: p.primaryContainer
-    readonly property color fgPrimaryContainer: p.onPrimaryContainer
-    readonly property color secondary: p.secondary
-    readonly property color fgSecondary: p.onSecondary
     readonly property color secondaryContainer: p.secondaryContainer
     readonly property color fgSecondaryContainer: p.onSecondaryContainer
-    readonly property color tertiary: p.tertiary
-    readonly property color fgTertiary: p.onTertiary
-    readonly property color tertiaryContainer: p.tertiaryContainer
-    readonly property color fgTertiaryContainer: p.onTertiaryContainer
-    readonly property color error: p.error
-    readonly property color fgError: p.onError
-    readonly property color errorContainer: p.errorContainer
-    readonly property color fgErrorContainer: p.onErrorContainer
-    readonly property color surface: p.surface
-    readonly property color surfaceContainerLow: p.surfaceContainerLow
     readonly property color surfaceContainer: p.surfaceContainer
     readonly property color surfaceContainerHigh: p.surfaceContainerHigh
     readonly property color surfaceContainerHighest: p.surfaceContainerHighest
     readonly property color fgSurface: p.onSurface
     readonly property color fgSurfaceVariant: p.onSurfaceVariant
-    readonly property color outline: p.outline
     readonly property color outlineVariant: p.outlineVariant
-    // "Connected / healthy / charging" green; Material has no role for it, so it is
-    // built like the error role, with its hue pulled slightly toward the accent.
-    readonly property color okContainer: p.okContainer
-    readonly property color fgOkContainer: p.onOkContainer
-    // Neutral "idle" container, e.g. plugged in but not charging.
-    readonly property color idleContainer: p.idleContainer
-    readonly property color fgIdleContainer: p.onIdleContainer
 
     // Type: one family and the M3 type scale. Text picks a role (Label's
     // `role`, or `font: Theme.font(role)` on other text items) instead of a
     // size and weight of its own. `emphasized` is M3 Expressive's heavier
     // variant of each role, for headings and the numbers that matter.
-    // Roboto Flex, bundled (variable: weight is continuous, so the heavy
-    // numbers can match the clock's stroke digits); Noto Sans until it loads.
+    // Roboto Flex, bundled (variable: weight is continuous and animatable);
+    // Noto Sans until it loads.
     readonly property FontLoader textLoader: FontLoader { source: Qt.resolvedUrl("../assets/fonts/RobotoFlex.ttf") }
     readonly property bool variableFont: textLoader.status === FontLoader.Ready
     readonly property string fontFamily: variableFont ? textLoader.name : "Noto Sans"
-    // Weight whose stems match MorphDigit's default stroke (15.5% of the digit height).
-    readonly property int digitWeight: 820
     readonly property var type: ({
         displayLarge:   { size: 57, weight: Font.Normal, strong: Font.Black,    tracking: -0.25 },
         displayMedium:  { size: 45, weight: Font.Normal, strong: Font.Black,    tracking: 0 },
@@ -109,11 +71,6 @@ Singleton {
     // Shader effects (masks, shadows) need the GPU scene graph; the headless
     // test renderer uses the software one, where they would hide the item.
     readonly property bool effects: Quickshell.env("QT_QUICK_BACKEND") !== "software"
-    readonly property int radiusSmall: 12
-    readonly property int radiusMedium: 20
-    // Card corner radius. With Better Blur DX force blur, set its Corner Radius to the same value.
-    readonly property int radiusLarge: Math.max(0, Config.theme.radius)
-    readonly property int radiusFull: 999
 
     function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
     function linearToSrgb(c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
@@ -153,42 +110,24 @@ Singleton {
         return Qt.rgba(f(rgb[0]), f(rgb[1]), f(rgb[2]), 1);
     }
 
-    // Material's "harmonize": turn a fixed hue up to 15 degrees toward the accent's.
-    function harmonize(hue, toward) {
-        let d = Math.atan2(Math.sin(toward - hue), Math.cos(toward - hue));
-        return hue + Math.max(-Math.PI / 12, Math.min(Math.PI / 12, d * 0.5));
-    }
-
+    // The scheme for an accent. It is rebuilt on every frame of an accent
+    // blend, so it computes only the tones the roles above use.
     function palette(src, isDark) {
         const s = toOklch(src);
         // A grey accent gives a monochrome scheme rather than an invented hue.
         const k = Math.min(1, s.c / 0.04);
-        const h = s.h, h3 = s.h + Math.PI / 3;
-        const P = t => tone(h, 0.125 * k, t), S = t => tone(h, 0.045 * k, t), T = t => tone(h3, 0.085 * k, t);
-        const N = t => tone(h, 0.012 * k, t), NV = t => tone(h, 0.022 * k, t), E = t => tone(harmonize(0.44, h), 0.17, t);
-        const G = t => tone(harmonize(2.55, h), 0.14, t);
+        const h = s.h;
+        const P = t => tone(h, 0.125 * k, t), S = t => tone(h, 0.045 * k, t);
+        const N = t => tone(h, 0.012 * k, t), NV = t => tone(h, 0.022 * k, t);
         return isDark ? {
-            primary: P(80), onPrimary: P(20), primaryContainer: P(30), onPrimaryContainer: P(90),
-            secondary: S(80), onSecondary: S(20), secondaryContainer: S(30), onSecondaryContainer: S(90),
-            tertiary: T(80), onTertiary: T(20), tertiaryContainer: T(30), onTertiaryContainer: T(90),
-            error: E(80), onError: E(20), errorContainer: E(30), onErrorContainer: E(90),
-            okContainer: G(30), onOkContainer: G(90), idleContainer: NV(40), onIdleContainer: N(95),
-            surface: N(6), surfaceContainerLow: N(10), surfaceContainer: N(12), surfaceContainerHigh: N(17), surfaceContainerHighest: N(22),
-            onSurface: N(90), onSurfaceVariant: NV(80), outline: NV(60), outlineVariant: NV(30)
+            primary: P(80), onPrimary: P(20), secondaryContainer: S(30), onSecondaryContainer: S(90),
+            surfaceContainer: N(12), surfaceContainerHigh: N(17), surfaceContainerHighest: N(22),
+            onSurface: N(90), onSurfaceVariant: NV(80), outlineVariant: NV(30)
         } : {
-            primary: P(40), onPrimary: P(100), primaryContainer: P(90), onPrimaryContainer: P(30),
-            secondary: S(40), onSecondary: S(100), secondaryContainer: S(90), onSecondaryContainer: S(30),
-            tertiary: T(40), onTertiary: T(100), tertiaryContainer: T(90), onTertiaryContainer: T(30),
-            error: E(40), onError: E(100), errorContainer: E(90), onErrorContainer: E(30),
-            okContainer: G(90), onOkContainer: G(30), idleContainer: NV(80), onIdleContainer: N(10),
-            surface: N(98), surfaceContainerLow: N(96), surfaceContainer: N(94), surfaceContainerHigh: N(92), surfaceContainerHighest: N(90),
-            onSurface: N(10), onSurfaceVariant: NV(30), outline: NV(50), outlineVariant: NV(80)
+            primary: P(40), onPrimary: P(100), secondaryContainer: S(90), onSecondaryContainer: S(30),
+            surfaceContainer: N(94), surfaceContainerHigh: N(92), surfaceContainerHighest: N(90),
+            onSurface: N(10), onSurfaceVariant: NV(30), outlineVariant: NV(80)
         };
-    }
-
-    // Readable text colour for an arbitrary background, e.g. a calendar's own colour.
-    function contentOn(bg) {
-        return (0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b) > 0.55 ? Qt.color("#1b1b1f") : Qt.color("white");
     }
 
     function rgbTriplet(text) {
@@ -212,34 +151,10 @@ Singleton {
         const accent = rgbTriplet(kconfigValue(text, "General", "AccentColor"))
                     || rgbTriplet(kconfigValue(text, "Colors:Selection", "BackgroundNormal"));
         const windowBg = rgbTriplet(kconfigValue(text, "Colors:Window", "BackgroundNormal"));
-        if (/^#[0-9a-fA-F]{6}$/.test(cfg.accent)) source = cfg.accent;
-        else if ((cfg.accent === "wallpaper" || cfg.accent === "album") && imageAccent) source = imageAccent;
-        else if (accent) source = accent;
+        if (accent) source = accent;
         if (cfg.mode === "dark" || cfg.mode === "light") dark = cfg.mode === "dark";
         else if (windowBg) dark = (0.2126 * windowBg.r + 0.7152 * windowBg.g + 0.0722 * windowBg.b) < 0.5;
         if (!ready) Qt.callLater(() => root.ready = true);
-    }
-
-    // Track changes come in bursts (title, then art); wait for the art to settle.
-    Timer {
-        id: accentDelay
-        interval: 300
-        onTriggered: {
-            if (!root.accentImage) { root.imageAccent = ""; return; }
-            if (accentProbe.running) { accentProbe.again = true; return; }
-            accentProbe.image = root.accentImage;
-            accentProbe.running = true;
-        }
-    }
-    Process {
-        id: accentProbe
-        property string image: ""
-        property bool again: false
-        command: ["python3", Qt.resolvedUrl("../scripts/accent.py").toString().replace("file://", ""), image]
-        stdout: StdioCollector {
-            onStreamFinished: if (accentProbe.image === root.accentImage) root.imageAccent = text.trim()
-        }
-        onExited: if (again) { again = false; accentDelay.restart(); }
     }
 
     Connections { target: Config; function onDataChanged() { root.refresh(); } }
