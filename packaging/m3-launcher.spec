@@ -51,8 +51,13 @@ install -d %{buildroot}%{_datadir}/%{name}
 cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml core assets %{buildroot}%{_datadir}/%{name}/
 install -d %{buildroot}%{qmldir}
 cp -a build/qml/M3Blur %{buildroot}%{qmldir}/
-sed 's|@QMLDIR@|%{qmldir}|' packaging/m3-launcher > m3-launcher.wrapper
-install -Dm755 m3-launcher.wrapper %{buildroot}%{_bindir}/%{name}
+# Import the blur module by its installed path rather than through
+# QML_IMPORT_PATH, which every app started from the launcher would inherit.
+# Quickshell serves the shell from its own URL scheme, so only a file:// URL
+# can load the plugin.
+sed -i 's|^import M3Blur$|import "file://%{qmldir}/M3Blur"|' %{buildroot}%{_datadir}/%{name}/BlurBinding.qml
+grep -q '^import "file://%{qmldir}/M3Blur"$' %{buildroot}%{_datadir}/%{name}/BlurBinding.qml
+install -Dm755 packaging/m3-launcher %{buildroot}%{_bindir}/%{name}
 install -Dm644 packaging/m3-launcher.service %{buildroot}%{_userunitdir}/%{name}.service
 # Enabled for every user, so it starts with each Plasma session.
 install -Dm644 packaging/80-m3-launcher.preset %{buildroot}%{_userpresetdir}/80-%{name}.preset

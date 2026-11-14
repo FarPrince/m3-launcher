@@ -135,6 +135,7 @@ rm -f "$state/claimed"
     } </dev/null &
 )
 
-# The blur module lives outside the system QML path, so plasmashell never loads it.
-export QML_IMPORT_PATH="@QMLDIR@${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+# The blur module lives outside the system QML path, so plasmashell never loads
+# it. The installed BlurBinding.qml imports it by its full path (see the spec)
+# instead of through QML_IMPORT_PATH, which every launched app would inherit.
 exec qs -p "$share" "$@"
