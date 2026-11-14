@@ -1,3 +1,8 @@
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=
+// Quickshell forces the Fusion controls style on its own process, and every
+// app the launcher starts inherits it, so Kirigami apps (KDE Connect, Merkuro)
+// came up with square Fusion buttons. An empty value lets each app pick the
+// desktop style again; the launcher itself uses no Qt Quick Controls.
 // M3 launcher for Plasma: KRunner's results (org.kde.milou) in a Material 3
 // Expressive card, run by Quickshell in its own process.
 //   scripts/run.sh                                    start it (stays in the background)
