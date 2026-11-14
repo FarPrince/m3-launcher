@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.3.4
+Version:        0.3.5
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -102,6 +102,10 @@ fi
 %{_datadir}/kglobalaccel/%{name}.desktop
 
 %changelog
+* Sat Nov 14 2026 FarPrince - 0.3.5-1
+- The blur module is imported by its installed path instead of through
+  QML_IMPORT_PATH, so launched apps no longer inherit an import path
+
 * Sat Nov 14 2026 FarPrince - 0.3.4-1
 - Launched apps get the desktop controls style instead of Quickshell's
   Fusion, so Kirigami apps like KDE Connect and Merkuro look right
