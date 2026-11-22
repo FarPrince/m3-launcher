@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.3.5
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -23,9 +23,13 @@ Requires:       qt6-qt5compat
 Requires:       qt6-qtdeclarative
 # gdbus moves Alt+Space from KRunner (m3-launcher shortcut claim|restore).
 Requires:       /usr/bin/gdbus
+# activation.py owns the launcher's D-Bus name, so the shortcut needs no process.
+Requires:       python3-gobject-base
 Requires(preun): /usr/sbin/runuser
 
 %global qmldir %{_libdir}/%{name}/qml
+# The desktop file's name is a D-Bus name, as DBusActivatable requires.
+%global appid io.github.farprince.m3launcher
 
 %description
 A Material 3 Expressive search launcher for KDE Plasma 6 on Wayland. It is
@@ -48,7 +52,7 @@ cmake --build build
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}
-cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml core assets %{buildroot}%{_datadir}/%{name}/
+cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml activation.py core assets %{buildroot}%{_datadir}/%{name}/
 install -d %{buildroot}%{qmldir}
 cp -a build/qml/M3Blur %{buildroot}%{qmldir}/
 # Import the blur module by its installed path rather than through
@@ -62,10 +66,12 @@ install -Dm644 packaging/m3-launcher.service %{buildroot}%{_userunitdir}/%{name}
 # Enabled for every user, so it starts with each Plasma session.
 install -Dm644 packaging/80-m3-launcher.preset %{buildroot}%{_userpresetdir}/80-%{name}.preset
 install -Dm755 packaging/each-session %{buildroot}%{_libexecdir}/%{name}/each-session
-install -Dm644 packaging/m3-launcher.desktop %{buildroot}%{_datadir}/applications/%{name}.desktop
+install -Dm644 packaging/%{appid}.desktop %{buildroot}%{_datadir}/applications/%{appid}.desktop
 # Listed for KGlobalAccel, so the desktop file's action can hold a global shortcut.
 install -d %{buildroot}%{_datadir}/kglobalaccel
-ln -s ../applications/%{name}.desktop %{buildroot}%{_datadir}/kglobalaccel/%{name}.desktop
+ln -s ../applications/%{appid}.desktop %{buildroot}%{_datadir}/kglobalaccel/%{appid}.desktop
+# Starts the user service when the shortcut is pressed and nothing owns the name.
+install -Dm644 packaging/%{appid}.service %{buildroot}%{_datadir}/dbus-1/services/%{appid}.service
 
 %post
 %systemd_user_post %{name}.service
@@ -76,8 +82,11 @@ if [ $1 -gt 1 ]; then
 fi
 # Start (or, on upgrade, restart) it in sessions that are already open, so
 # Alt+Space works without logging out. Its first start takes Alt+Space.
+# The bus reloads too, so it knows the new D-Bus service file at once.
 %{_libexecdir}/%{name}/each-session sh -c \
-    'systemctl --user daemon-reload && systemctl --user restart %{name}.service' || :
+    'systemctl --user daemon-reload && systemctl --user restart %{name}.service;
+     gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+         --method org.freedesktop.DBus.ReloadConfig >/dev/null' || :
 
 %preun
 %systemd_user_preun %{name}.service
@@ -98,10 +107,18 @@ fi
 %{_userunitdir}/%{name}.service
 %{_userpresetdir}/80-%{name}.preset
 %{_libexecdir}/%{name}/
-%{_datadir}/applications/%{name}.desktop
-%{_datadir}/kglobalaccel/%{name}.desktop
+%{_datadir}/applications/%{appid}.desktop
+%{_datadir}/kglobalaccel/%{appid}.desktop
+%{_datadir}/dbus-1/services/%{appid}.service
 
 %changelog
+* Sun Nov 22 2026 FarPrince - 0.4.0-1
+- The shortcut reaches the running launcher over D-Bus instead of starting
+  "m3-launcher toggle", so it opens sooner and letters typed right after
+  the shortcut land in the search field
+- The desktop file is now io.github.farprince.m3launcher.desktop; the
+  shortcut you set moves to the new entry on the first start
+
 * Sat Nov 14 2026 FarPrince - 0.3.5-1
 - The blur module is imported by its installed path instead of through
   QML_IMPORT_PATH, so launched apps no longer inherit an import path
