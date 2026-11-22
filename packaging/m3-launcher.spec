@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.4.1
+Version:        0.4.2
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -114,6 +114,15 @@ fi
 %{_datadir}/dbus-1/services/%{appid}.service
 
 %changelog
+* Sun Nov 22 2026 FarPrince - 0.4.2-1
+- "m3-launcher toggle" and "open" go over D-Bus like the shortcut, about
+  four times faster, and the bus starts the launcher when it isn't running
+- The D-Bus helper exits with the launcher however it stops, and waits for
+  the name instead of restarting every 10 s when another copy holds it
+- Moving the shortcut to the new entry can no longer lose it when KDE's
+  shortcut service answers slowly
+- An Open request opens the launcher instead of toggling it
+
 * Sun Nov 22 2026 FarPrince - 0.4.1-1
 - Moving the shortcut to the new entry also removes the old one from
   kglobalshortcutsrc, so the key still works after the next login

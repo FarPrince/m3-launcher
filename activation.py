@@ -8,16 +8,21 @@
 # took long enough that the first letters typed after the shortcut reached the
 # window behind the launcher. A separate process because Quickshell cannot own
 # a D-Bus name, and Python (GLib's D-Bus) so it needs no build, unlike the
-# optional native module. shell.qml starts it once and keeps it.
+# optional native module. shell.qml starts it once and keeps it, with a pipe
+# on stdin that it never writes to: the helper exits when that pipe closes.
 # Usage: activation.py BUS_NAME
-import ctypes
-import signal
 import sys
 
 import gi
 
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
+
+try:  # GLib 2.80 moved the Unix helpers to GLibUnix
+    gi.require_version("GLibUnix", "2.0")
+    from gi.repository.GLibUnix import fd_add_full  # noqa: E402
+except (ImportError, ValueError):
+    fd_add_full = GLib.unix_fd_add_full
 
 NAME = sys.argv[1]
 PATH = "/" + NAME.replace(".", "/").replace("-", "_")
@@ -33,10 +38,17 @@ INTERFACE = """
 </node>"""
 ACTIONS = {"toggle", "open", "close"}
 
-# Die with the launcher (SIGTERM, whose default ends the process, when qs
-# goes), so a stale helper never keeps the name while nothing is listening.
-ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
 loop = GLib.MainLoop()
+
+
+def on_stdin(fd, condition):
+    # The launcher's end of the pipe closed: qs is gone, however it went (even
+    # before this started, or by SIGKILL), so stop holding the name for it.
+    loop.quit()
+    return GLib.SOURCE_REMOVE
+
+
+fd_add_full(GLib.PRIORITY_DEFAULT, 0, GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR, on_stdin)
 
 
 def say(line):
@@ -53,9 +65,11 @@ def on_call(conn, sender, path, iface, method, params, invocation):
             invocation.return_dbus_error("org.freedesktop.DBus.Error.InvalidArgs", f"no action {action}")
             return
         say(action)
+    elif method == "Open":
+        # No files to open here: just show the launcher.
+        say("open")
     else:
-        # Activate is what the shortcut and the app menu send; Open has no
-        # files to open here, so it does the same.
+        # Activate is what the shortcut and the app menu send.
         say("toggle")
     invocation.return_value(None)
 
@@ -65,9 +79,13 @@ def on_bus(conn, name):
 
 
 def on_lost(conn, name):
-    # Another instance has the name (or the bus is gone): leave it to that one.
-    print(f"activation: could not own {NAME}", file=sys.stderr, flush=True)
-    loop.quit()
+    if conn is None:
+        # The bus is gone; shell.qml starts a new helper later.
+        loop.quit()
+        return
+    # Another instance (say a copy from scripts/run.sh) has the name. Stay
+    # queued: the bus hands the name over the moment that one lets it go.
+    print(f"activation: {NAME} is taken; waiting for it", file=sys.stderr, flush=True)
 
 
 Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.NONE, on_bus, None, on_lost)

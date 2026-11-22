@@ -15,7 +15,8 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}/m3-launcher
 # KGlobalAccel over D-Bus. A key sequence is (ai): four combined Qt key codes.
 alt_space=134217760   # Qt::AltModifier | Qt::Key_Space
 krunner="['org.kde.krunner.desktop','_launch','KRunner','Launch KRunner']"
-ours="['io.github.farprince.m3launcher.desktop','_launch','M3 Launcher','M3 Launcher']"
+appid=io.github.farprince.m3launcher
+ours="['$appid.desktop','_launch','M3 Launcher','M3 Launcher']"
 # The entry's name up to 0.3.5, before the desktop file got a D-Bus name.
 old_ours="['m3-launcher.desktop','_launch','M3 Launcher','M3 Launcher']"
 kga() {
@@ -51,20 +52,28 @@ register() {
 # 0.4.0 renamed the desktop file (it needs a D-Bus name to be DBusActivatable),
 # which renamed the shortcut entry. Move the old entry's keys over once, unless
 # the new one already has some, and drop the old entry so System Settings
-# lists the launcher once.
+# lists the launcher once. The keys being moved wait in "moving" until the
+# move is confirmed, so a call that times out halfway never loses them.
 migrate() {
     local old now
-    old=$(kga shortcutKeys "$old_ours") || return 1
     now=$(kga shortcutKeys "$ours") || return 1
-    old=$(echo "$old" | sequences)
     now=$(echo "$now" | sequences)
-    kga doRegister "$ours" >/dev/null || return 1
+    if [ -s "$state/moving" ]; then
+        old=$(cat "$state/moving")
+    else
+        old=$(kga shortcutKeys "$old_ours") || return 1
+        old=$(echo "$old" | sequences)
+    fi
     if [ -n "$old" ] && [ -z "$now" ]; then
+        kga doRegister "$ours" >/dev/null || return 1
+        mkdir -p "$state" && echo "$old" > "$state/moving"
         # Free the keys first: KDE won't give a key to two entries at once.
         kga setForeignShortcutKeys "$old_ours" "@a(ai) []" >/dev/null || return 1
-        set_ours "$(echo "$old" | as_list)" || true
-        if [ -z "$(kga shortcutKeys "$ours" | sequences)" ]; then
+        set_ours "$(echo "$old" | as_list)" || return 1
+        now=$(kga shortcutKeys "$ours") || return 1
+        if [ -z "$(echo "$now" | sequences)" ]; then
             kga setForeignShortcutKeys "$old_ours" "$(echo "$old" | as_list)" >/dev/null || true
+            rm -f "$state/moving"
             echo "m3-launcher: could not move the shortcut to the new entry; set it in System Settings." >&2
             return 1
         fi
@@ -75,7 +84,7 @@ migrate() {
     # gone, leaving the key dead.
     kwriteconfig6 --file kglobalshortcutsrc --group services --group m3-launcher.desktop \
         --key _launch --delete 2>/dev/null || true
-    mkdir -p "$state" && touch "$state/migrated"
+    mkdir -p "$state" && touch "$state/migrated" && rm -f "$state/moving"
 }
 
 claim() {
@@ -128,6 +137,16 @@ restore() {
 
 case "${1:-}" in
     toggle|open|close)
+        # The way the shortcut goes: one D-Bus call to the launcher's helper,
+        # and the bus starts the service first if it isn't running. Close
+        # skips it, since it shouldn't start anything.
+        if [ "$1" != close ]; then
+            err=$(gdbus call --session --timeout 20 --dest "$appid" --object-path "/${appid//.//}" \
+                --method org.freedesktop.Application.ActivateAction "$1" "@av []" "@a{sv} {}" 2>&1 >/dev/null) && exit 0
+            # Anything but "no such name" (a timeout, say) may still have
+            # reached it, and trying again would toggle twice.
+            case $err in *ServiceUnknown*|*NameHasNoOwner*) ;; *) echo "m3-launcher: $err" >&2; exit 1 ;; esac
+        fi
         qs -p "$share" ipc call launcher "$1" 2>/dev/null && exit 0
         [ "$1" = close ] && exit 0
         # Not running (the service is stopped or was never started): start it

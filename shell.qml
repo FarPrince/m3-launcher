@@ -141,14 +141,17 @@ ShellRoot {
         id: activation
         running: true
         command: ["python3", "-I", Quickshell.shellPath("activation.py"), shell.busName]
+        // Never written to: the helper exits when this pipe closes with qs.
+        stdinEnabled: true
         stdout: SplitParser {
             onRead: line => {
                 if (line === "toggle") shell.open = !shell.open;
                 else if (line === "open" || line === "close") shell.open = line === "open";
             }
         }
-        // If it dies (or another instance holds the name), try again later;
-        // "m3-launcher toggle" still works through the IPC handler meanwhile.
+        // It only exits if it crashes or loses the bus (while another
+        // instance holds the name it waits in the bus's queue): try again
+        // later. The IPC handler below still works meanwhile.
         onExited: activationRetry.restart()
     }
     Timer { id: activationRetry; interval: 10000; onTriggered: activation.running = true }
