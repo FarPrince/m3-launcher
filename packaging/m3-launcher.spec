@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -23,6 +23,8 @@ Requires:       qt6-qt5compat
 Requires:       qt6-qtdeclarative
 # gdbus moves Alt+Space from KRunner (m3-launcher shortcut claim|restore).
 Requires:       /usr/bin/gdbus
+# kwriteconfig6 drops the pre-0.4.0 shortcut entry from kglobalshortcutsrc.
+Requires:       /usr/bin/kwriteconfig6
 # activation.py owns the launcher's D-Bus name, so the shortcut needs no process.
 Requires:       python3-gobject-base
 Requires(preun): /usr/sbin/runuser
@@ -112,6 +114,10 @@ fi
 %{_datadir}/dbus-1/services/%{appid}.service
 
 %changelog
+* Sun Nov 22 2026 FarPrince - 0.4.1-1
+- Moving the shortcut to the new entry also removes the old one from
+  kglobalshortcutsrc, so the key still works after the next login
+
 * Sun Nov 22 2026 FarPrince - 0.4.0-1
 - The shortcut reaches the running launcher over D-Bus instead of starting
   "m3-launcher toggle", so it opens sooner and letters typed right after

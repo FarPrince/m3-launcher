@@ -70,6 +70,11 @@ migrate() {
         fi
     fi
     kga unregister "m3-launcher.desktop" "_launch" >/dev/null || true
+    # unregister only forgets it in memory; kglobalshortcutsrc keeps the old
+    # key, which the next login would read and give to a desktop file that is
+    # gone, leaving the key dead.
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group m3-launcher.desktop \
+        --key _launch --delete 2>/dev/null || true
     mkdir -p "$state" && touch "$state/migrated"
 }
 
