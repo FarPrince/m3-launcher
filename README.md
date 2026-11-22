@@ -70,7 +70,7 @@ m3-launcher shortcut restore   # give Alt+Space back to KRunner
 m3-launcher shortcut claim     # take it again
 ```
 
-If the launcher isn't running when you press the key, it starts it. To keep it from starting with your session, run `systemctl --user disable m3-launcher`. Removing the package gives Alt+Space back to KRunner for anyone who's logged in at the time. To pick a different key, change **M3 Launcher** under **System Settings → Keyboard → Shortcuts**.
+The key reaches the running launcher directly over D-Bus, without starting a program, so you can start typing the moment you press it. If the launcher isn't running when you press the key, it starts it. To keep it from starting with your session, run `systemctl --user disable m3-launcher`. Removing the package gives Alt+Space back to KRunner for anyone who's logged in at the time. To pick a different key, change **M3 Launcher** under **System Settings → Keyboard → Shortcuts**.
 
 If you also installed it from source with the user service below, remove that copy's `~/.config/systemd/user/m3-launcher.service` first. A unit in your home folder hides the packaged one.
 
@@ -169,6 +169,7 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 | Path | What's in it |
 |---|---|
 | `shell.qml` | The entry point: the layer-shell window (namespace `m3-launcher`), the runner model and the IPC handler |
+| `activation.py` | Owns the launcher's D-Bus name, so the global shortcut opens it without starting a process |
 | `Launcher.qml` | The card: search field, results list, keyboard handling |
 | `SettingsPage.qml` | The settings and the keyboard shortcut list, shown in the card |
 | `BlurBinding.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape |

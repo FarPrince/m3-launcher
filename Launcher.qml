@@ -6,8 +6,9 @@ import "core"
 
 // M3 Expressive front end for KRunner: the same Milou ResultsModel that
 // KRunner uses, so every runner (apps, files, settings, calculator, units,
-// web shortcuts, …) carries over. Opened with `qs … ipc call launcher toggle`
-// (shell.qml); KRunner itself stays installed as a fallback.
+// web shortcuts, …) carries over. Opened by the global shortcut over D-Bus or
+// with `qs … ipc call launcher toggle` (shell.qml); KRunner itself stays
+// installed as a fallback.
 //
 // Keys: type to search; Up/Down or Tab/Shift+Tab move (held, they repeat);
 // Return runs;

@@ -7,6 +7,7 @@
 // Expressive card, run by Quickshell in its own process.
 //   scripts/run.sh                                    start it (stays in the background)
 //   qs -p ~/Downloads/m3-launcher ipc call launcher toggle    open or close it
+// The global shortcut reaches it over D-Bus (activation.py) instead.
 import QtQuick
 import QtQuick.Window
 import Quickshell
@@ -128,6 +129,29 @@ ShellRoot {
             }
         }
     }
+
+    // The shortcut's way in. The desktop entry is DBusActivatable, so KDE's
+    // shortcut service calls this name over D-Bus instead of starting
+    // "m3-launcher toggle" (a systemd scope, bash, then a whole "qs ipc call"
+    // process): about 5 ms instead of 40 or more, so letters typed right
+    // after the shortcut reach the card instead of the window behind it.
+    // activation.py owns the name and prints each request as a line.
+    readonly property string busName: "io.github.farprince.m3launcher"
+    Process {
+        id: activation
+        running: true
+        command: ["python3", "-I", Quickshell.shellPath("activation.py"), shell.busName]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line === "toggle") shell.open = !shell.open;
+                else if (line === "open" || line === "close") shell.open = line === "open";
+            }
+        }
+        // If it dies (or another instance holds the name), try again later;
+        // "m3-launcher toggle" still works through the IPC handler meanwhile.
+        onExited: activationRetry.restart()
+    }
+    Timer { id: activationRetry; interval: 10000; onTriggered: activation.running = true }
 
     IpcHandler {
         target: "launcher"

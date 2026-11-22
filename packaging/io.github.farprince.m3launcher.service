@@ -1,0 +1,6 @@
+# Lets the shortcut start the launcher when it isn't running: the bus starts
+# the user service, whose activation.py then takes this name.
+[D-BUS Service]
+Name=io.github.farprince.m3launcher
+Exec=/usr/bin/m3-launcher
+SystemdService=m3-launcher.service

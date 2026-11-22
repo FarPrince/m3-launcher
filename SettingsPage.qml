@@ -46,7 +46,7 @@ Flickable {
         running: true
         command: ["gdbus", "call", "--session", "--timeout", "3", "--dest", "org.kde.kglobalaccel",
                   "--object-path", "/kglobalaccel", "--method", "org.kde.KGlobalAccel.shortcutKeys",
-                  "['m3-launcher.desktop','_launch','M3 Launcher','M3 Launcher']"]
+                  "['io.github.farprince.m3launcher.desktop','_launch','M3 Launcher','M3 Launcher']"]
         // "([([134217760, 0, 0, 0],)],)": one combined Qt key code per chord.
         stdout: StdioCollector {
             // Each sequence becomes one row of chips (a rare multi-chord one, in order).

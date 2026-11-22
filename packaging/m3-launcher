@@ -15,13 +15,15 @@ state=${XDG_STATE_HOME:-$HOME/.local/state}/m3-launcher
 # KGlobalAccel over D-Bus. A key sequence is (ai): four combined Qt key codes.
 alt_space=134217760   # Qt::AltModifier | Qt::Key_Space
 krunner="['org.kde.krunner.desktop','_launch','KRunner','Launch KRunner']"
-ours="['m3-launcher.desktop','_launch','M3 Launcher','M3 Launcher']"
+ours="['io.github.farprince.m3launcher.desktop','_launch','M3 Launcher','M3 Launcher']"
+# The entry's name up to 0.3.5, before the desktop file got a D-Bus name.
+old_ours="['m3-launcher.desktop','_launch','M3 Launcher','M3 Launcher']"
 kga() {
     gdbus call --session --timeout 5 --dest org.kde.kglobalaccel --object-path /kglobalaccel \
         --method "org.kde.KGlobalAccel.$1" "${@:2}"
 }
 # "([([1, 0, 0, 0],), ...],)" -> one "[1, 0, 0, 0]" per line
-sequences() { grep -o '\[[0-9, ]*\]' || true; }
+sequences() { grep -o '\[[0-9][0-9, ]*\]' || true; }
 # lines of "[a, b, c, d]" -> a GVariant a(ai)
 as_list() {
     local out="" seq
@@ -44,6 +46,31 @@ register() {
     kga doRegister "$ours" >/dev/null || return 1
     keys=$(kga shortcutKeys "$ours") || return 1
     set_ours "$(echo "$keys" | sequences | as_list)"
+}
+
+# 0.4.0 renamed the desktop file (it needs a D-Bus name to be DBusActivatable),
+# which renamed the shortcut entry. Move the old entry's keys over once, unless
+# the new one already has some, and drop the old entry so System Settings
+# lists the launcher once.
+migrate() {
+    local old now
+    old=$(kga shortcutKeys "$old_ours") || return 1
+    now=$(kga shortcutKeys "$ours") || return 1
+    old=$(echo "$old" | sequences)
+    now=$(echo "$now" | sequences)
+    kga doRegister "$ours" >/dev/null || return 1
+    if [ -n "$old" ] && [ -z "$now" ]; then
+        # Free the keys first: KDE won't give a key to two entries at once.
+        kga setForeignShortcutKeys "$old_ours" "@a(ai) []" >/dev/null || return 1
+        set_ours "$(echo "$old" | as_list)" || true
+        if [ -z "$(kga shortcutKeys "$ours" | sequences)" ]; then
+            kga setForeignShortcutKeys "$old_ours" "$(echo "$old" | as_list)" >/dev/null || true
+            echo "m3-launcher: could not move the shortcut to the new entry; set it in System Settings." >&2
+            return 1
+        fi
+    fi
+    kga unregister "m3-launcher.desktop" "_launch" >/dev/null || true
+    mkdir -p "$state" && touch "$state/migrated"
 }
 
 claim() {
@@ -130,6 +157,7 @@ rm -f "$state/claimed"
 # never left as a zombie under qs, which this script becomes.
 (
     {
+        [ -e "$state/migrated" ] || migrate || true
         register || true
         [ -e "$state/done" ] || [ -e "$state/declined" ] || claim || true
     } </dev/null &

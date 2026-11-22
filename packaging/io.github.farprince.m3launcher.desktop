@@ -3,6 +3,10 @@ Type=Application
 Name=M3 Launcher
 GenericName=Application Launcher
 Comment=Search apps, files and settings with KRunner's engine
+# Started over D-Bus (org.freedesktop.Application on the file's own name), so
+# the shortcut reaches the running launcher without starting a process. Exec
+# is for anything that cannot do that.
+DBusActivatable=true
 Exec=m3-launcher toggle
 Icon=system-search
 Terminal=false
