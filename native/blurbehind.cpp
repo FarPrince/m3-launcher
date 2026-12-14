@@ -2,6 +2,7 @@
 
 #include <QRegion>
 #include <QVariantMap>
+#include <algorithm>
 #include <cmath>
 
 #ifdef M3BLUR_HAVE_KWINDOWSYSTEM_HEADERS

@@ -60,11 +60,8 @@ Item {
     }
     onHistoryBehaviorChanged: applyHistory()
     onRunnerManagerChanged: applyHistory()
-    FileView {
+    WatchedFile {
         path: Config.configDir + "/krunnerrc"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
         onLoaded: root.historyBehavior = Theme.kconfigValue(text(), "General", "historyBehavior") || "ImmediateCompletion"
     }
     // The greyed rest of a suggested past search ("CompletionSuggestion").
@@ -123,11 +120,8 @@ Item {
     // even with key repeat turned off in Plasma (kcminputrc KeyRepeat=nothing).
     property int repeatDelay: 600     // Plasma's defaults, until kcminputrc says otherwise
     property int repeatRate: 25       // per second
-    FileView {
+    WatchedFile {
         path: Config.configDir + "/kcminputrc"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
         onLoaded: {
             const delay = parseInt(Theme.kconfigValue(text(), "Keyboard", "RepeatDelay"));
             const rate = parseFloat(Theme.kconfigValue(text(), "Keyboard", "RepeatRate"));

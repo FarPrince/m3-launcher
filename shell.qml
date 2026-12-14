@@ -140,7 +140,7 @@ ShellRoot {
     Process {
         id: activation
         running: true
-        command: ["python3", "-I", Quickshell.shellPath("activation.py"), shell.busName]
+        command: ["/usr/bin/python3", "-I", Quickshell.shellPath("activation.py"), shell.busName]
         // Never written to: the helper exits when this pipe closes with qs.
         stdinEnabled: true
         stdout: SplitParser {

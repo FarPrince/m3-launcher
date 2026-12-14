@@ -159,13 +159,10 @@ Singleton {
 
     Connections { target: Config; function onDataChanged() { root.refresh(); } }
 
-    FileView {
+    WatchedFile {
         id: kdeglobals
         path: Config.configDir + "/kdeglobals"
         blockLoading: true
-        watchChanges: true
-        printErrors: false
         onLoaded: root.refresh()
-        onFileChanged: reload()
     }
 }

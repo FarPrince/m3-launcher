@@ -1,6 +1,6 @@
 # User service for the launcher: starts with the Plasma session, restarts on a
 # crash, and never touches plasmashell. Install (stop any copy started by hand first):
-#   cp scripts/m3-launcher.service ~/.config/systemd/user/
+#   sed "s|@CHECKOUT@|$PWD|" scripts/m3-launcher.service > ~/.config/systemd/user/m3-launcher.service
 #   systemctl --user daemon-reload && systemctl --user enable --now m3-launcher
 # Remove:
 #   systemctl --user disable --now m3-launcher && rm ~/.config/systemd/user/m3-launcher.service
@@ -14,7 +14,7 @@ StartLimitBurst=5
 
 [Service]
 Type=exec
-ExecStart=%h/Downloads/m3-launcher/scripts/run.sh
+ExecStart=@CHECKOUT@/scripts/run.sh
 Restart=on-failure
 RestartSec=2
 # Quickshell's own log already has timestamps.

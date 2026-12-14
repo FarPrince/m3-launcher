@@ -70,24 +70,18 @@ Singleton {
         saveTimer.restart();
     }
 
-    FileView {
+    WatchedFile {
         id: file
         path: root.path
         blockLoading: true
-        watchChanges: true
-        printErrors: false
         onLoaded: root.own = root.parse(text(), "config.json")
         onLoadFailed: root.own = {}
-        onFileChanged: reload()
     }
-    FileView {
+    WatchedFile {
         path: root.widgetsPath
         blockLoading: true
-        watchChanges: true
-        printErrors: false
         onLoaded: root.shared = root.parse(text(), "the widgets' config.json")
         onLoadFailed: root.shared = {}
-        onFileChanged: reload()
     }
     Timer {
         id: saveTimer

@@ -25,6 +25,8 @@ kga() {
 }
 # "([([1, 0, 0, 0],), ...],)" -> one "[1, 0, 0, 0]" per line
 sequences() { grep -o '\[[0-9][0-9, ]*\]' || true; }
+# The key sequences an entry holds now, one per line; fails if KDE doesn't answer.
+keys_of() { local out; out=$(kga shortcutKeys "$1") || return 1; echo "$out" | sequences; }
 # lines of "[a, b, c, d]" -> a GVariant a(ai)
 as_list() {
     local out="" seq
@@ -45,8 +47,8 @@ set_ours() { kga setShortcutKeys "$ours" "$1" "uint32 6" >/dev/null; }
 register() {
     local keys
     kga doRegister "$ours" >/dev/null || return 1
-    keys=$(kga shortcutKeys "$ours") || return 1
-    set_ours "$(echo "$keys" | sequences | as_list)"
+    keys=$(keys_of "$ours") || return 1
+    set_ours "$(echo "$keys" | as_list)"
 }
 
 # 0.4.0 renamed the desktop file (it needs a D-Bus name to be DBusActivatable),
@@ -56,13 +58,11 @@ register() {
 # move is confirmed, so a call that times out halfway never loses them.
 migrate() {
     local old now
-    now=$(kga shortcutKeys "$ours") || return 1
-    now=$(echo "$now" | sequences)
+    now=$(keys_of "$ours") || return 1
     if [ -s "$state/moving" ]; then
         old=$(cat "$state/moving")
     else
-        old=$(kga shortcutKeys "$old_ours") || return 1
-        old=$(echo "$old" | sequences)
+        old=$(keys_of "$old_ours") || return 1
     fi
     if [ -n "$old" ] && [ -z "$now" ]; then
         kga doRegister "$ours" >/dev/null || return 1
@@ -70,8 +70,8 @@ migrate() {
         # Free the keys first: KDE won't give a key to two entries at once.
         kga setForeignShortcutKeys "$old_ours" "@a(ai) []" >/dev/null || return 1
         set_ours "$(echo "$old" | as_list)" || return 1
-        now=$(kga shortcutKeys "$ours") || return 1
-        if [ -z "$(echo "$now" | sequences)" ]; then
+        now=$(keys_of "$ours") || return 1
+        if [ -z "$now" ]; then
             kga setForeignShortcutKeys "$old_ours" "$(echo "$old" | as_list)" >/dev/null || true
             rm -f "$state/moving"
             echo "m3-launcher: could not move the shortcut to the new entry; set it in System Settings." >&2
@@ -91,10 +91,8 @@ claim() {
     local before ours_now
     # set -e is off inside "claim || true": stop by hand if KDE doesn't answer,
     # so an empty reply is never saved as KRunner's keys.
-    before=$(kga shortcutKeys "$krunner") || return 1
-    ours_now=$(kga shortcutKeys "$ours") || return 1
-    before=$(echo "$before" | sequences)
-    ours_now=$(echo "$ours_now" | sequences)
+    before=$(keys_of "$krunner") || return 1
+    ours_now=$(keys_of "$ours") || return 1
     mkdir -p "$state"
     register || return 1
     if ! echo "$before" | has_alt_space && echo "$ours_now" | has_alt_space; then
@@ -106,7 +104,7 @@ claim() {
     [ -e "$state/krunner-keys" ] || echo "$before" > "$state/krunner-keys"
     kga setForeignShortcutKeys "$krunner" "$(echo "$before" | grep -v "^\[$alt_space," | as_list)" >/dev/null
     set_ours "[([$alt_space, 0, 0, 0],)]"
-    if ! kga shortcutKeys "$ours" | sequences | has_alt_space; then
+    if ! keys_of "$ours" | has_alt_space; then
         echo "m3-launcher: KDE did not accept Alt+Space for the launcher; giving KRunner its keys back." >&2
         restore_keys
         return 1

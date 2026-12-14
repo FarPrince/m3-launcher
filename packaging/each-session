@@ -11,7 +11,7 @@ for bus in ${M3_LAUNCHER_BUSES:-/run/user/*/bus}; do
     user=${entry%%:*}
     home=$(cut -d: -f6 <<<"$entry")
     run() {
-        local env=(env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus")
+        local env=(env -u XDG_STATE_HOME -u XDG_CONFIG_HOME -u XDG_DATA_HOME HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus")
         if [ "$uid" = "$(id -u)" ]; then "${env[@]}" "$@"; else runuser -u "$user" -- "${env[@]}" "$@"; fi
     }
     # Only graphical sessions: a user who is logged in over SSH has no launcher.
