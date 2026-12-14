@@ -1,5 +1,5 @@
 Name:           m3-launcher
-Version:        0.4.2
+Version:        0.4.3
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
@@ -114,6 +114,12 @@ fi
 %{_datadir}/dbus-1/services/%{appid}.service
 
 %changelog
+* Mon Dec 14 2026 FarPrince - 0.4.3-1
+- The RPM scriptlet helper no longer passes root's XDG folders to users'
+  commands, and the D-Bus helper starts from /usr/bin/python3
+- Smaller internals: one watched-file component, one shortcut-key lookup in
+  the wrapper, and a direct <algorithm> include in the blur module
+
 * Sun Nov 22 2026 FarPrince - 0.4.2-1
 - "m3-launcher toggle" and "open" go over D-Bus like the shortcut, about
   four times faster, and the bus starts the launcher when it isn't running
