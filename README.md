@@ -1,68 +1,60 @@
-# M3 Launcher for Plasma
+<h1 align="center">M3 Launcher for Plasma</h1>
 
-A Material 3 Expressive search launcher for KDE Plasma. Press a shortcut, type, hit Return.
+<p align="center">
+  <b>A Material 3 Expressive search launcher for KDE Plasma.</b><br>
+  Press a shortcut, type, hit Return.
+</p>
 
 <p align="center">
   <img src="docs/images/results.png" width="600" alt="The launcher showing System Settings results for the query 'display'">
 </p>
 
-It isn't a new search engine. Under the card it runs **KRunner's own engine** (`org.kde.milou`), so everything KRunner finds, this finds too: apps, files, System Settings pages, the calculator, unit and currency conversion, web shortcuts, open windows, and any runner plugin you've installed. KRunner stays installed and keeps working, so you can go back to it at any time.
+It isn't a new search engine. Under the card it runs **KRunner's own engine** (`org.kde.milou`), so everything KRunner finds, this finds too: apps, files, System Settings pages, the calculator, unit and currency conversion, web shortcuts, open windows and any runner plugin you've installed. KRunner stays installed, so you can go back to it any time.
 
-The launcher runs in its own [Quickshell](https://quickshell.org) process. Nothing here touches `plasmashell`, so if the launcher crashes, your panels and desktop don't.
+## Features
 
-## What it looks like
+- **Instant.** The global shortcut reaches the running launcher over D-Bus without starting a process, so letters typed right after the key land in the search box.
+- **Safe.** It runs in its own [Quickshell](https://quickshell.org) process and never loads into `plasmashell`. If the launcher crashes, your panels and desktop don't.
+- **Follows Plasma.** Colours come from your accent colour and follow light or dark mode.
+- **Blur or solid.** KWin blurs whatever is behind the card under a tint of your accent colour, or pick a solid background.
+- **Shares KRunner's history** (per activity), with auto-complete or greyed suggestions.
+- **Settings in the card.** The ⋮ button opens them, and changes apply as you make them.
 
-Answers from the calculator and unit converter are the result, so they're shown large. Copy them with the button on the right.
+## Screenshots
+
+Calculator and unit converter answers are shown large, with a copy button.
 
 <p align="center">
   <img src="docs/images/calculator.png" width="420" alt="Calculator result for sqrt(2)*pi">
   <img src="docs/images/units.png" width="420" alt="Unit conversion of 100 km to miles">
 </p>
 
-Before you type, the card is just the search field. The **⋮** button at its end opens the settings.
+Before you type, the card is just the search field. The settings page opens in place of the results.
 
 <p align="center">
-  <img src="docs/images/empty.png" width="600" alt="The empty launcher with the settings button at the end of the search field">
+  <img src="docs/images/empty.png" width="420" alt="The empty launcher with the settings button at the end of the search field">
+  <img src="docs/images/settings.png" width="420" alt="The settings page: background, light or dark, tint, corner radius, width, distance from the top and results list height">
 </p>
-
-The settings open in the card, in place of the results. Changes apply as you make them. **Search plugins** opens KRunner's own plugin settings, where you choose what gets searched (the launcher uses the same choices as KRunner). Below the settings is a list of every keyboard shortcut, including the key that opens the launcher. The pencil next to that key opens System Settings, where you can change it. Start typing, or press Escape, to go back to searching. Width, distance from the top and the results list height show live as you drag them; the settings page itself is as tall as the results list will be. **Reset** (press it twice) puts every setting back to its default.
-
-The launcher follows KRunner's **history** setting and shares KRunner's search history, kept per activity as KRunner does. With auto-complete, a past search is typed in for you with the added part selected, so typing on replaces it. With suggestions, it's shown greyed and → or End takes it. Change it on the settings page, which opens KRunner's settings.
-
-<p align="center">
-  <img src="docs/images/settings.png" width="600" alt="The settings page: background, light or dark, tint, corner radius, width, distance from the top and results list height">
-</p>
-
-The background can be **blurred** (KWin blurs whatever is behind the card, under a tint of your accent colour) or **solid**.
-
-Colours always come from your Plasma accent colour and follow Plasma's light or dark mode. Change the accent in System Settings and the launcher follows.
 
 <p align="center">
   <img src="docs/images/light-solid.png" width="600" alt="The launcher in light mode with a solid background">
 </p>
 
-*The screenshots are rendered headlessly over a stand-in gradient, so the real blur isn't shown. On your desktop the card blurs your actual windows and wallpaper.*
+*Screenshots are rendered headlessly over a stand-in gradient, so the real blur isn't shown. On your desktop the card blurs your actual windows and wallpaper.*
 
-## What you need
+## Install (Fedora RPM)
 
-- KDE Plasma 6 on Wayland (tested on Plasma 6.8)
-- [Quickshell](https://quickshell.org), with `qs` on your `PATH`
-- `plasma-workspace`, which provides KRunner's `org.kde.milou` QML module
-- For the blur: CMake, Ninja, Qt 6.8 development headers and KF6 WindowSystem (its `-devel` package is optional)
+You need KDE Plasma 6 on Wayland (tested on 6.8), [Quickshell](https://quickshell.org) with `qs` on your `PATH` (it isn't in Fedora's repositories, so install it first, for example from a COPR) and `plasma-workspace`.
 
-## Install from the RPM (Fedora)
-
-Download the `.x86_64.rpm` from the [latest release](https://github.com/FarPrince/m3-launcher/releases/latest). Quickshell isn't in Fedora's own repositories, so install it first (for example from a COPR). Then:
+Download the `.x86_64.rpm` from the [latest release](https://github.com/FarPrince/m3-launcher/releases/latest), then:
 
 ```bash
 sudo dnf install ./m3-launcher-*.x86_64.rpm
 ```
 
-That's all. The package enables the launcher for every user, so it starts with each Plasma session. It also starts it right away in any session that's already open, so there's no need to log out.
+That's all. The package enables the launcher for every user and starts it right away in sessions that are already open.
 
-The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it), and a `m3-launcher` command in `/usr/bin`.
-
-**Alt+Space opens it.** Whenever the launcher runs, it's listed as **M3 Launcher** in **System Settings → Keyboard → Shortcuts**, where you can give it any key. The first time it starts, it also takes Alt+Space from KRunner. KRunner keeps Alt+F2 and the Search key, so it's still there when you want it. This happens once: if you later give Alt+Space to something else in System Settings, the launcher leaves it alone.
+**Alt+Space opens it.** The first time it starts, the launcher takes Alt+Space from KRunner. KRunner keeps Alt+F2 and the Search key. You can pick another key under **System Settings → Keyboard → Shortcuts → M3 Launcher**.
 
 ```bash
 m3-launcher shortcut status    # who has which keys
@@ -70,22 +62,32 @@ m3-launcher shortcut restore   # give Alt+Space back to KRunner
 m3-launcher shortcut claim     # take it again
 ```
 
-The key reaches the running launcher directly over D-Bus, without starting a program, so you can start typing the moment you press it. If the launcher isn't running when you press the key, it starts it. To keep it from starting with your session, run `systemctl --user disable m3-launcher`. Removing the package gives Alt+Space back to KRunner for anyone who's logged in at the time. To pick a different key, change **M3 Launcher** under **System Settings → Keyboard → Shortcuts**.
+<details>
+<summary><b>More about the package and the shortcut</b></summary>
 
-If you also installed it from source with the user service below, remove that copy's `~/.config/systemd/user/m3-launcher.service` first. A unit in your home folder hides the packaged one.
+The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it) and an `m3-launcher` command in `/usr/bin`.
 
-To build the RPM yourself, run `packaging/build-rpm.sh`. It builds from the last commit and leaves the binary and source RPMs in `dist/`.
+The claim happens once: if you later give Alt+Space to something else, the launcher leaves it alone. If the launcher isn't running when you press the key, it starts it. To keep it from starting with your session, run `systemctl --user disable m3-launcher`. Removing the package gives Alt+Space back to KRunner for anyone logged in at the time.
 
-## Install from source
+If you also installed from source with the user service, remove `~/.config/systemd/user/m3-launcher.service` first. A unit in your home folder hides the packaged one.
 
-1. **Get the code.** The service file expects `~/Downloads/m3-launcher`. If you put it somewhere else, edit `ExecStart` in `scripts/m3-launcher.service`.
+Build the RPM yourself with `packaging/build-rpm.sh`. It builds from the last commit and leaves the binary and source RPMs in `dist/`.
+
+</details>
+
+<details>
+<summary><b>Install from source</b></summary>
+
+For the blur you also need CMake, Ninja, Qt 6.8 development headers and KF6 WindowSystem.
+
+1. **Get the code.** The service file expects `~/Downloads/m3-launcher`. If you put it elsewhere, edit `ExecStart` in `scripts/m3-launcher.service`.
 
    ```bash
    git clone https://github.com/FarPrince/m3-launcher ~/Downloads/m3-launcher
    cd ~/Downloads/m3-launcher
    ```
 
-2. **Build the blur module.** You only do this once. Skip it and the launcher still works, but only with the solid background.
+2. **Build the blur module** (once). Skip it and you get the solid background only.
 
    ```bash
    cmake -S native -B native/build -G Ninja && cmake --build native/build
@@ -98,41 +100,37 @@ To build the RPM yourself, run `packaging/build-rpm.sh`. It builds from the last
    systemctl --user daemon-reload && systemctl --user enable --now m3-launcher
    ```
 
-   If you'd rather start it by hand, `scripts/run.sh -d` runs it in the background.
+   Or start it by hand with `scripts/run.sh -d`.
 
-4. **Give it a shortcut.** Open **System Settings → Keyboard → Shortcuts → Add New → Command or Script** and use this command, with your own home folder:
+4. **Give it a shortcut.** Under **System Settings → Keyboard → Shortcuts → Add New → Command or Script**, use this command with your own home folder. Alt+Space belongs to KRunner, so remove it there first.
 
    ```bash
    qs -p /home/<you>/Downloads/m3-launcher ipc call launcher toggle
    ```
 
-   Alt+Space belongs to KRunner. To use it here, remove it from KRunner first.
+To remove it, run `systemctl --user disable --now m3-launcher` and delete `~/.config/systemd/user/m3-launcher.service`.
 
-To remove the launcher, run `systemctl --user disable --now m3-launcher` and delete `~/.config/systemd/user/m3-launcher.service`.
+</details>
 
 ## Using it
 
-Start typing. Results fill in as each runner answers, grouped by where they came from.
+Start typing. Results fill in as each runner answers, grouped by where they came from. The selected row shows its extra actions as buttons.
 
 | Key | What it does |
 |---|---|
 | Return | Run the selected result |
-| Shift+Return | Run the result's first extra action, such as "Open containing folder" or "Run in terminal" |
-| Ctrl+1 … Ctrl+9 | Run the result's first to ninth extra action |
-| Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection. Hold to keep moving after a short delay. |
+| Shift+Return | Run the result's first extra action, such as "Open containing folder" |
+| Ctrl+1 … Ctrl+9 | Run the first to ninth extra action |
+| Up/Down, Tab/Shift+Tab, Ctrl+N/Ctrl+P | Move the selection (hold to repeat) |
 | Page Up/Page Down | Move six rows at a time |
 | → or End | Take the greyed past search (when KRunner's history is set to suggestions) |
-| Escape | Clear the query. Press it again to close (or, on the settings page, to go back). |
+| Escape | Clear the query. Press again to close (or leave the settings page). |
 
-Held keys repeat with your Plasma keyboard repeat delay and rate (600 ms, then 25 rows a second, unless you've changed them). This works even if key repeat is turned off in System Settings.
-
-On the settings page, the move keys scroll it. The settings page lists all of these keys too.
-
-The selected row also shows its extra actions as buttons. The launcher closes when you click into another window (unless you turn that off), press Escape on an empty field, or press the shortcut again.
+Held keys repeat with your Plasma keyboard repeat delay and rate, even if key repeat is off in System Settings. The launcher closes when you click into another window (unless you turn that off), press Escape on an empty field, or press the shortcut again.
 
 ## Settings
 
-The **⋮** button changes all of these. They're saved in `~/.config/m3-launcher/config.json`, which you can also edit by hand. Only add the keys you want to change. The launcher picks up edits as soon as you save. For example:
+The **⋮** button changes all of these. They're saved in `~/.config/m3-launcher/config.json`, which you can also edit by hand (add only the keys you want to change; edits apply as soon as you save):
 
 ```json
 {
@@ -145,7 +143,7 @@ The **⋮** button changes all of these. They're saved in `~/.config/m3-launcher
 |---|---|---|
 | `launcher.background` | `blur` or `solid` | `blur` |
 | `launcher.radius` | The card's corner radius, in pixels | `36` |
-| `launcher.screen` | Which monitor to open on, by output name such as `DP-1` (`kscreen-doctor -o` lists yours). Empty means the first screen. | `""` |
+| `launcher.screen` | Monitor to open on, by output name such as `DP-1` (`kscreen-doctor -o` lists yours). Empty means the first screen. | `""` |
 | `launcher.width` | The card's width, in pixels | `680` |
 | `launcher.top` | How far down the screen the card opens, as a fraction of the screen's height | `0.14` |
 | `launcher.listHeight` | How tall the results list grows before it scrolls, in pixels | `470` |
@@ -156,11 +154,13 @@ The **⋮** button changes all of these. They're saved in `~/.config/m3-launcher
 | `theme.mode` | `auto` (follow Plasma), `dark` or `light` | `auto` |
 | `theme.tintOpacity` | How opaque the tint over the blur is, from 0 to 1 | `0.55` |
 
-If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the launcher reads their `theme` section (`mode`, `tintOpacity`) from `~/.config/m3-widgets/config.json` first, so the two match. A `theme` in the launcher's own file wins, and changing light/dark or the tint on the settings page writes one there. Their `accent` setting is ignored here: the launcher always uses Plasma's.
+The settings page also opens KRunner's own plugin settings (**Search plugins**) and lists every keyboard shortcut. **Reset** (press it twice) puts every setting back to its default.
+
+If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the launcher reads their `theme` section (`mode`, `tintOpacity`) from `~/.config/m3-widgets/config.json` first, so the two match. A `theme` in the launcher's own file wins. Their `accent` setting is ignored: the launcher always uses Plasma's.
 
 ## Troubleshooting
 
-- **No blur, only a solid background.** Either the native module isn't built, or the launcher wasn't started through `scripts/run.sh`, which is what puts `native/build/qml` on the QML import path.
+- **No blur, only a solid background.** Either the native module isn't built, or the launcher wasn't started through `scripts/run.sh`, which puts `native/build/qml` on the QML import path.
 - **It opens on the wrong monitor.** Set `launcher.screen`. KWin doesn't tell apps which screen has focus, so the launcher can't follow your cursor.
 - **Logs:** `journalctl --user -u m3-launcher -f`
 
@@ -174,9 +174,9 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 | `SettingsPage.qml` | The settings and the keyboard shortcut list, shown in the card |
 | `BlurBinding.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape |
 | `core/` | Settings, the colour scheme (`Theme.qml`), motion tokens and small shared components |
-| `assets/shaders/` | The dither drawn over the blur, so soft gradients behind the card don't band. `scripts/build-shaders.sh` recompiles it. |
+| `assets/shaders/` | The dither drawn over the blur, so soft gradients don't band. `scripts/build-shaders.sh` recompiles it. |
 | `scripts/` | `run.sh` and the systemd unit |
-| `test/render.sh`, `render-test.qml` | Renders the launcher to a PNG with no display connection. The screenshots above were made this way. |
+| `test/render.sh`, `render-test.qml` | Renders the launcher to a PNG with no display. The screenshots above were made this way. |
 
 To render your own screenshot without anything appearing on screen:
 
@@ -184,4 +184,8 @@ To render your own screenshot without anything appearing on screen:
 test/render.sh out.png "your query" [config.json]
 ```
 
-Set `M3_RENDER_RUNNER` to limit results to one runner, for example `krunner_services` for apps or `calculator`. That keeps your own files out of the picture. Set `M3_RENDER_SETTINGS=1` to render the settings page.
+Set `M3_RENDER_RUNNER` to limit results to one runner (for example `krunner_services` or `calculator`), which keeps your own files out of the picture. Set `M3_RENDER_SETTINGS=1` to render the settings page.
+
+## License
+
+No license has been chosen yet. Bundled fonts are OFL-1.1 and Apache-2.0.
