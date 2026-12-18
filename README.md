@@ -188,4 +188,4 @@ Set `M3_RENDER_RUNNER` to limit results to one runner (for example `krunner_serv
 
 ## License
 
-No license has been chosen yet. Bundled fonts are OFL-1.1 and Apache-2.0.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Bundled fonts are OFL-1.1 and Apache-2.0.

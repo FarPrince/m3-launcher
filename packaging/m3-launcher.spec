@@ -4,7 +4,7 @@ Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
 # The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
 # (Roboto Flex) and Apache-2.0 (Material Icons).
-License:        LicenseRef-Not-Licensed AND OFL-1.1 AND Apache-2.0
+License:        GPL-3.0-or-later AND OFL-1.1 AND Apache-2.0
 URL:            https://github.com/FarPrince/m3-launcher
 Source0:        %{name}-%{version}.tar.gz
 
