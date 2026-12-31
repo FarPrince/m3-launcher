@@ -1,8 +1,8 @@
 Name:           m3-launcher
-Version:        0.4.3
+Version:        0.4.5
 Release:        1%{?dist}
 Summary:        Material 3 Expressive launcher for KDE Plasma, on KRunner's engine
-# The QML and C++ carry no licence yet; the bundled fonts are OFL-1.1
+# The QML and C++ are GPL-3.0-or-later; the bundled fonts are OFL-1.1
 # (Roboto Flex) and Apache-2.0 (Material Icons).
 License:        GPL-3.0-or-later AND OFL-1.1 AND Apache-2.0
 URL:            https://github.com/FarPrince/m3-launcher
@@ -54,15 +54,17 @@ cmake --build build
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}
-cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml activation.py core assets %{buildroot}%{_datadir}/%{name}/
+cp -a shell.qml Launcher.qml SettingsPage.qml BlurBinding.qml StayRunning.qml activation.py core assets %{buildroot}%{_datadir}/%{name}/
 install -d %{buildroot}%{qmldir}
 cp -a build/qml/M3Blur %{buildroot}%{qmldir}/
-# Import the blur module by its installed path rather than through
+# Import the native module by its installed path rather than through
 # QML_IMPORT_PATH, which every app started from the launcher would inherit.
 # Quickshell serves the shell from its own URL scheme, so only a file:// URL
 # can load the plugin.
-sed -i 's|^import M3Blur$|import "file://%{qmldir}/M3Blur"|' %{buildroot}%{_datadir}/%{name}/BlurBinding.qml
-grep -q '^import "file://%{qmldir}/M3Blur"$' %{buildroot}%{_datadir}/%{name}/BlurBinding.qml
+for f in BlurBinding StayRunning; do
+    sed -i 's|^import M3Blur$|import "file://%{qmldir}/M3Blur"|' %{buildroot}%{_datadir}/%{name}/$f.qml
+    grep -q '^import "file://%{qmldir}/M3Blur"$' %{buildroot}%{_datadir}/%{name}/$f.qml
+done
 install -Dm755 packaging/m3-launcher %{buildroot}%{_bindir}/%{name}
 install -Dm644 packaging/m3-launcher.service %{buildroot}%{_userunitdir}/%{name}.service
 # Enabled for every user, so it starts with each Plasma session.
@@ -102,6 +104,7 @@ fi
 
 %files
 %doc README.md
+%license LICENSE
 %license assets/fonts/RobotoFlex-OFL.txt
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
@@ -114,6 +117,16 @@ fi
 %{_datadir}/dbus-1/services/%{appid}.service
 
 %changelog
+* Thu Dec 31 2026 FarPrince - 0.4.5-1
+- The launcher no longer quits after starting an app, which made the next
+  shortcut wait for a full start and lose the first letters typed
+- The search engine loads with the launcher, so the first open is quicker
+- The package includes the GPL licence text
+
+* Thu Dec 31 2026 FarPrince - 0.4.4-1
+- Fix a crash while typing: result icons were rendered on a second thread
+  while the launcher looked up other icons, which KDE's icon loader can't take
+
 * Mon Dec 14 2026 FarPrince - 0.4.3-1
 - The RPM scriptlet helper no longer passes root's XDG folders to users'
   commands, and the D-Bus helper starts from /usr/bin/python3

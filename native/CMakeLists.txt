@@ -7,14 +7,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 
-# QML module "M3Blur": asks the compositor to blur what is behind parts of a
-# window. Loaded only by the widget process, never by plasmashell.
+# QML module "M3Blur": keeps the launcher running, and blurs behind parts of a
+# window. Loaded only by the launcher process, never by plasmashell.
 qt_add_qml_module(m3blur
     URI M3Blur
     VERSION 1.0
     PLUGIN_TARGET m3blur
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/M3Blur
-    SOURCES blurbehind.cpp blurbehind.h
+    SOURCES blurbehind.cpp blurbehind.h keeprunning.h
 )
 
 # Use KWindowSystem's headers when the -devel package is installed; otherwise

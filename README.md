@@ -65,7 +65,7 @@ m3-launcher shortcut claim     # take it again
 <details>
 <summary><b>More about the package and the shortcut</b></summary>
 
-The package puts the launcher in `/usr/share/m3-launcher`, its blur module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it) and an `m3-launcher` command in `/usr/bin`.
+The package puts the launcher in `/usr/share/m3-launcher`, its native module in `/usr/lib64/m3-launcher` (outside the system QML path, so `plasmashell` never loads it) and an `m3-launcher` command in `/usr/bin`.
 
 The claim happens once: if you later give Alt+Space to something else, the launcher leaves it alone. If the launcher isn't running when you press the key, it starts it. To keep it from starting with your session, run `systemctl --user disable m3-launcher`. Removing the package gives Alt+Space back to KRunner for anyone logged in at the time.
 
@@ -87,7 +87,7 @@ For the blur you also need CMake, Ninja, Qt 6.8 development headers and KF6 Wind
    cd ~/Downloads/m3-launcher
    ```
 
-2. **Build the blur module** (once). Skip it and you get the solid background only.
+2. **Build the native module** (once). It draws the blur and keeps the launcher running. Skip it and you get the solid background only, and the launcher quits after starting an app, so the next open is slow.
 
    ```bash
    cmake -S native -B native/build -G Ninja && cmake --build native/build
@@ -96,7 +96,8 @@ For the blur you also need CMake, Ninja, Qt 6.8 development headers and KF6 Wind
 3. **Start it with your session.** The user service restarts the launcher if it crashes, and gives up after five crashes in a minute.
 
    ```bash
-   cp scripts/m3-launcher.service ~/.config/systemd/user/
+   mkdir -p ~/.config/systemd/user
+   sed "s|@CHECKOUT@|$PWD|" scripts/m3-launcher.service > ~/.config/systemd/user/m3-launcher.service
    systemctl --user daemon-reload && systemctl --user enable --now m3-launcher
    ```
 
@@ -161,6 +162,7 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 ## Troubleshooting
 
 - **No blur, only a solid background.** Either the native module isn't built, or the launcher wasn't started through `scripts/run.sh`, which puts `native/build/qml` on the QML import path.
+- **It quits after starting an app.** The native module isn't built or wasn't found, for the same reasons.
 - **It opens on the wrong monitor.** Set `launcher.screen`. KWin doesn't tell apps which screen has focus, so the launcher can't follow your cursor.
 - **Logs:** `journalctl --user -u m3-launcher -f`
 
@@ -172,7 +174,7 @@ If you also use the [M3 widgets](https://github.com/FarPrince/m3-widgets), the l
 | `activation.py` | Owns the launcher's D-Bus name, so the global shortcut opens it without starting a process |
 | `Launcher.qml` | The card: search field, results list, keyboard handling |
 | `SettingsPage.qml` | The settings and the keyboard shortcut list, shown in the card |
-| `BlurBinding.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape |
+| `BlurBinding.qml`, `StayRunning.qml`, `native/` | A small C++ QML module (`M3Blur`) that asks KWin to blur behind the card's rounded shape, and stops Qt from quitting the launcher when a KDE job ends |
 | `core/` | Settings, the colour scheme (`Theme.qml`), motion tokens and small shared components |
 | `assets/shaders/` | The dither drawn over the blur, so soft gradients don't band. `scripts/build-shaders.sh` recompiles it. |
 | `scripts/` | `run.sh` and the systemd unit |

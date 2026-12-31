@@ -454,7 +454,9 @@ Item {
                         source: row.iconUrl
                         sourceSize: Qt.size(28, 28)
                         width: 28; height: 28
-                        asynchronous: true
+                        // Never asynchronous: that renders the icon on Qt's
+                        // image thread while iconPath() above looks icons up on
+                        // this one, and KIconLoader isn't thread-safe (it crashes).
                     }
                     Icon {
                         anchors.centerIn: parent

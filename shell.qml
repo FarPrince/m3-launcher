@@ -19,26 +19,35 @@ import "core"
 ShellRoot {
     id: shell
 
+    // Keeps Qt from quitting the launcher when a KDE job ends
+    // (native/keeprunning.h). Only then load the runners, for a quick first
+    // open: loading them ends jobs too.
+    Loader {
+        source: "StayRunning.qml"
+        onLoaded: shell.runnersWanted = true
+    }
+
     // The screen named by Config.launcher.screen (an output name such as
     // "DP-1"), else the first one. KWin does not tell clients which screen
     // has focus, so the launcher cannot follow it.
     readonly property var screen: Array.prototype.find.call(Quickshell.screens, s => s.name === Config.launcher.screen)
         || (Quickshell.screens.length ? Quickshell.screens[0] : null)
 
-    // The runner model starts on first use and then stays, cleared between
-    // uses: destroying it while runners are busy can crash.
+    // The runner model loads at startup, or on first open without the native
+    // module, and then stays, cleared between uses: destroying it while
+    // runners are busy can crash.
     property bool open: false
-    property bool used: false
+    property bool runnersWanted: false
     // The last query, for Config.launcher.keepSearch (the card is rebuilt on
     // every open, so it is kept here).
     property string lastQuery: ""
     onOpenChanged: {
-        if (open) used = true;
+        if (open) runnersWanted = true;
         else if (runners.item) runners.item.queryString = "";
     }
     LazyLoader {
         id: runners
-        active: shell.used
+        active: shell.runnersWanted
         Milou.ResultsModel { limit: Config.launcher.limit }
     }
 
@@ -68,7 +77,7 @@ ShellRoot {
     // may have been missed meanwhile.
     Process {
         id: activityWatch
-        running: shell.used
+        running: shell.runnersWanted
         command: ["gdbus", "monitor", "--session", "--dest", "org.kde.ActivityManager",
                   "--object-path", "/ActivityManager/Activities"]
         stdout: SplitParser {
